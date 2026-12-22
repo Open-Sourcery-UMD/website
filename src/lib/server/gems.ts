@@ -23,6 +23,7 @@ import {
   SHIELD_GEMS_PER_SEMESTER,
 } from "@/data";
 import {
+  getCurrentRepositoryNames,
   getMergedPRsInOtherReposBatch,
   getRepositoryMembership,
   getReviewCountsForRepo,
@@ -83,12 +84,16 @@ interface ProjectIndex {
   reviews: ReviewIndex;
 }
 
-/** Every repository the club has a project for */
+/**
+ * Every repository the club has a project for, under its current name. A
+ * leftover project record with a repository's old name would otherwise score
+ * the same work twice.
+ */
 async function projectRepoNames(): Promise<string[]> {
   const snapshot = await adminDb().collection("projects").get();
-  return Array.from(
-    new Set(snapshot.docs.map((doc) => doc.data().repositoryName).filter(Boolean))
-  ) as string[];
+  return getCurrentRepositoryNames(
+    snapshot.docs.map((doc) => doc.data().repositoryName).filter(Boolean)
+  );
 }
 
 async function buildMembershipIndex(repos: string[]): Promise<MembershipIndex> {

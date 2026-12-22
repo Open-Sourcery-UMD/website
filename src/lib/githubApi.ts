@@ -110,6 +110,49 @@ export async function getOrganizationRepositories(
 }
 
 /**
+ * The given repositories under the names they go by now, each listed once.
+ *
+ * GitHub keeps answering to a renamed repository's old name, so two names can
+ * quietly be the same repository. Only names missing from the org's list need
+ * a lookup. One that can't be resolved is kept as it was: a failed request
+ * shouldn't make a repository vanish.
+ */
+export async function getCurrentRepositoryNames(
+  names: string[],
+  org: string = GITHUB_ORG
+): Promise<string[]> {
+  let listed: string[] = [];
+  try {
+    listed = await getOrganizationRepositories(org);
+  } catch (error) {
+    console.error(`Couldn't list ${org}'s repositories to check for renames:`, error);
+  }
+  const known = new Map(listed.map((name) => [name.toLowerCase(), name]));
+
+  const current = await Promise.all(
+    names.map(async (name) => {
+      const match = known.get(name.toLowerCase());
+      if (match) return match;
+
+      try {
+        const response = await fetch(`${GITHUB_API}/repos/${org}/${name}`, {
+          headers: authHeaders(),
+        });
+        if (!response.ok) return name;
+        const repo: { name: string; owner: { login: string } } = await response.json();
+        // One transferred out of the org isn't the club's under its new name
+        return repo.owner.login.toLowerCase() === org.toLowerCase() ? repo.name : name;
+      } catch (error) {
+        console.error(`Couldn't check whether ${org}/${name} was renamed:`, error);
+        return name;
+      }
+    })
+  );
+
+  return Array.from(new Set(current));
+}
+
+/**
  * What each repository says about itself, keyed by lowercased name. A
  * repository with no description of its own is left out rather than mapped to
  * an empty string, so callers can tell "says nothing" from "says ''".
