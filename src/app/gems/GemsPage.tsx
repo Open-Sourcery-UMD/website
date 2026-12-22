@@ -7,7 +7,7 @@ import { computeGemCount, GemAction } from '@/lib/gemService';
 import { GEM_VALUES, PUBLIC_REPO_PR_TIERS } from '@data';
 import GemLeaderboard from '@components/GemLeaderboard';
 
-const ITEMS_PER_PAGE = 10;
+const ITEMS_PER_PAGE = 3;
 export default function GemsPage({ semester }: { semester: string }) {
   const { firebaseUser, emailVerified, loading: authLoading } = useAuth();
 
