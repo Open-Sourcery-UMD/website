@@ -73,7 +73,14 @@ export default function GemsPage({ semester }: { semester: string }) {
                           key={page * ITEMS_PER_PAGE + i}
                           className="flex items-center justify-between bg-white/70 shadow-card rounded-lg px-4 py-3"
                         >
-                          <span className="text-graphite-soft text-sm">{action.label}</span>
+                          <span className="text-graphite-soft text-sm">
+                            {action.date && (
+                              <span className="font-mono text-xs text-graphite-mute whitespace-nowrap mr-3">
+                                {action.date}
+                              </span>
+                            )}
+                            {action.label}
+                          </span>
                           <span className="font-display text-ycs-green font-semibold text-sm ml-10 whitespace-nowrap">
                             +{action.gems}
                             {action.unit ? `/${action.unit}` : ''}

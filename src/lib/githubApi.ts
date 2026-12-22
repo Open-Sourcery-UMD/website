@@ -517,7 +517,7 @@ export async function getUserRepositoryActivity(
   username: string,
   repo: string,
   since: Date
-): Promise<{ issues: number; mergedPRs: number }> {
+): Promise<{ issues: number; mergedPRDates: string[] }> {
   try {
     const [owner, repoName] = repo.split("/");
     if (!owner || !repoName) {
@@ -557,20 +557,22 @@ export async function getUserRepositoryActivity(
         new Date(issue.created_at) >= since
     ).length;
 
-    const mergedPRsCount = prs.filter(
-      (pr: any) =>
-        pr.merged_at &&
-        new Date(pr.merged_at) >= since &&
-        pr.user?.login?.toLowerCase() === login
-    ).length;
+    const mergedPRDates = prs
+      .filter(
+        (pr: any) =>
+          pr.merged_at &&
+          new Date(pr.merged_at) >= since &&
+          pr.user?.login?.toLowerCase() === login
+      )
+      .map((pr) => pr.merged_at as string);
 
-    return { issues: openedIssuesCount, mergedPRs: mergedPRsCount };
+    return { issues: openedIssuesCount, mergedPRDates };
   } catch (error) {
     console.error(
       `Error fetching activity for ${username} in ${repo}:`,
       error
     );
-    return { issues: 0, mergedPRs: 0 };
+    return { issues: 0, mergedPRDates: [] };
   }
 }
 

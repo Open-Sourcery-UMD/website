@@ -45,9 +45,11 @@ export interface GemAction {
   /** Set on lines that aggregate several of the same thing */
   unit?: "issue" | "PR" | "review" | "shield";
   /**
-   * When it happened, ISO, on lines that describe one dated action. The
-   * aggregate lines cover a whole semester and have none.
+   * The day it happened, or the first and last days for several pull
+   * requests, ready to show. Lines that only have a semester's count have none.
    */
+  date?: string;
+  /** The latest moment behind `date`, ISO, which is what the log sorts on */
   at?: string;
 }
 
@@ -143,6 +145,19 @@ function formatDate(value: string | Date): string {
 }
 
 /**
+ * When a set of pull requests merged: "10/2/2026 - 12/12/2026", or the one
+ * day if they all landed on it. Only this semester's are ever passed in, so a
+ * range starts at the first one that earned gems, not the first ever.
+ */
+function mergedBetween(mergedAt: string[]): Pick<GemAction, "date" | "at"> {
+  // ISO timestamps compare chronologically as strings
+  const inOrder = [...mergedAt].sort();
+  const last = inOrder[inOrder.length - 1];
+  const [from, to] = [formatDate(inOrder[0]), formatDate(last)];
+  return { date: from === to ? to : `${from} - ${to}`, at: last };
+}
+
+/**
  * The repositories whose PRs count as "outside" for a login: everything except
  * their own projects, which are scored separately
  */
@@ -168,8 +183,8 @@ function fetchOutsidePRs(
  * Dated lines first, newest at the top, then the summaries that cover the
  * whole semester, alphabetically.
  *
- * Sorting on the dates themselves rather than on the labels that carry them
- * is what keeps 10/1 above 9/2: as text, "1" comes before "9".
+ * Sorting on the timestamps rather than on the dates as shown is what keeps
+ * 10/1 above 9/2: as text, "1" comes before "9".
  */
 function byRecency(a: GemAction, b: GemAction): number {
   // ISO timestamps compare chronologically as strings
@@ -221,8 +236,9 @@ async function computeFromProfile(
       const gems = eventGemValue(String(event.summary || ""));
       totalGems += gems;
       actions.push({
-        label: `Attended '${event.summary}' on ${formatDate(eventDate)}`,
+        label: `Attended '${event.summary}'`,
         gems,
+        date: formatDate(eventDate),
         at: eventDate.toISOString(),
       });
     }
@@ -251,12 +267,14 @@ async function computeFromProfile(
         });
       }
 
-      if (activity.mergedPRs > 0) {
-        totalGems += activity.mergedPRs * GEM_VALUES.prIntoOwnProject;
+      const merged = activity.mergedPRDates.length;
+      if (merged > 0) {
+        totalGems += merged * GEM_VALUES.prIntoOwnProject;
         actions.push({
-          label: `Created ${activity.mergedPRs} PR${activity.mergedPRs !== 1 ? "s" : ""} merged into '${repositoryName}' (your project)`,
+          label: `Created ${merged} PR${merged !== 1 ? "s" : ""} merged into '${repositoryName}' (your project)`,
           gems: GEM_VALUES.prIntoOwnProject,
           unit: "PR",
+          ...mergedBetween(activity.mergedPRDates),
         });
       }
 
@@ -280,6 +298,7 @@ async function computeFromProfile(
         (a, b) => new Date(a.mergedAt).getTime() - new Date(b.mergedAt).getTime()
       );
       let outsideSoFar = 0;
+      const byRepo = new Map<string, { gems: number; mergedAt: string[] }>();
 
       for (const pr of inOrder) {
         // Another Open Sourcery project is worth a flat, higher rate and
@@ -288,11 +307,21 @@ async function computeFromProfile(
           ? GEM_VALUES.prIntoOtherProject
           : publicRepoPRValue(outsideSoFar++);
         totalGems += gems;
-        const mergedDate = pr.mergedAt ? formatDate(pr.mergedAt) : "unknown date";
+
+        const line = byRepo.get(pr.repo) ?? { gems: 0, mergedAt: [] };
+        line.gems += gems;
+        line.mergedAt.push(pr.mergedAt);
+        byRepo.set(pr.repo, line);
+      }
+
+      // One line per repository, with its total rather than a rate: the tiers
+      // mean pull requests in the same repository can be worth different amounts
+      for (const [repo, { gems, mergedAt }] of byRepo) {
+        const count = mergedAt.length;
         actions.push({
-          label: `Created a PR merged into '${pr.repo}' on ${mergedDate}`,
+          label: `Created ${count} PR${count !== 1 ? "s" : ""} merged into '${repo}'`,
           gems,
-          at: pr.mergedAt || undefined,
+          ...mergedBetween(mergedAt),
         });
       }
     } else {
