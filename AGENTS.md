@@ -270,6 +270,7 @@ Not bugs to fix in passing, but don't be surprised:
   are worth real fixes eventually, neither is a drive-by.
 - `githubApi.ts` is the oldest, least uniform module; a few functions there predate the
   service/API split and the comment style.
-- The leaderboard's 10-minute in-memory TTL is per serverless instance, so two tabs can see
-  different totals briefly.
+- The leaderboard is served from `caches/leaderboard` in Firestore and rebuilt after the response
+  (`refreshLeaderboardIfStale`, leased so only one rebuild runs). A full rebuild takes ~17s, so
+  what you see can be older than the 10-minute TTL when nobody has visited in a while.
 - `src/firebaseConfig.js` is the only `.js` file in `src/`.

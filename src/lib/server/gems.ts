@@ -408,33 +408,107 @@ async function computeLeaderboard(): Promise<LeaderboardEntry[]> {
   return scored.sort((a, b) => b.gems - a.gems).slice(0, LEADERBOARD_SIZE);
 }
 
-let cachedLeaderboard: { at: number; entries: LeaderboardEntry[] } | null = null;
-let leaderboardRefresh: Promise<LeaderboardEntry[]> | null = null;
+// Where the standings sit between requests. They used to be held in memory,
+// but a serverless instance handles a handful of requests before it's
+// recycled, so for most visitors the cache was cold and they waited out a full
+// rebuild - the thing the cache existed to avoid. Server-only: `caches` falls
+// under the catch-all deny in firestore.rules.
+const LEADERBOARD_CACHE_DOC = "caches/leaderboard";
+// How long one rebuild may hold the right to run. Long enough for a cold
+// rebuild to finish, short enough that one killed part-way doesn't freeze the
+// standings for long.
+const REFRESH_LEASE_MS = 5 * 60_000;
+
+interface LeaderboardCache {
+  entries: LeaderboardEntry[];
+  /** When these standings were computed, epoch ms */
+  at: number;
+  /** The semester they cover, so a finished term's totals are never served */
+  semesterStart: number;
+  /** When a rebuild claimed the lease, epoch ms; 0 when nobody holds it */
+  refreshStartedAt: number;
+}
+
+function leaderboardDoc() {
+  return adminDb().doc(LEADERBOARD_CACHE_DOC);
+}
+
+/** The stored standings, or null when there are none worth serving */
+async function readLeaderboardCache(): Promise<LeaderboardCache | null> {
+  const snapshot = await leaderboardDoc().get();
+  const data = snapshot.data() as Partial<LeaderboardCache> | undefined;
+
+  if (!data?.entries || data.semesterStart !== getSemesterStart().getTime()) {
+    return null;
+  }
+
+  return {
+    entries: data.entries,
+    at: data.at ?? 0,
+    semesterStart: data.semesterStart,
+    refreshStartedAt: data.refreshStartedAt ?? 0,
+  };
+}
+
+async function writeLeaderboardCache(entries: LeaderboardEntry[]): Promise<void> {
+  await leaderboardDoc().set({
+    entries,
+    at: Date.now(),
+    semesterStart: getSemesterStart().getTime(),
+    refreshStartedAt: 0,
+  } satisfies LeaderboardCache);
+}
 
 /**
- * The top of the semester's leaderboard.
+ * The top of the semester's leaderboard, as it was last computed.
  *
- * Scoring everyone takes a GitHub round trip per member, so the result is
- * cached. Once it goes stale, visitors keep seeing the previous standings
- * while a single refresh runs, rather than each waiting on a full rebuild.
+ * Scoring everyone takes a GitHub round trip per member, so this only reads
+ * the stored standings; rebuilding them happens after the response, in
+ * refreshLeaderboardIfStale. Only the first read of a semester has nothing to
+ * serve and has to wait for one.
  */
 export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
-  if (cachedLeaderboard && Date.now() - cachedLeaderboard.at < LEADERBOARD_TTL_MS) {
-    return cachedLeaderboard.entries;
-  }
+  const cached = await readLeaderboardCache();
+  if (cached) return cached.entries;
 
-  if (!leaderboardRefresh) {
-    leaderboardRefresh = computeLeaderboard()
-      .then((entries) => {
-        cachedLeaderboard = { at: Date.now(), entries };
-        return entries;
-      })
-      .finally(() => {
-        leaderboardRefresh = null;
-      });
-  }
+  const entries = await computeLeaderboard();
+  await writeLeaderboardCache(entries);
+  return entries;
+}
 
-  return cachedLeaderboard ? cachedLeaderboard.entries : leaderboardRefresh;
+/**
+ * Rebuilds the standings if they've gone stale, for a caller that has already
+ * served the previous ones - so the wait lands on nobody.
+ *
+ * The lease is claimed in a transaction, so a burst of visitors starts one
+ * rebuild rather than a burst of them. A rebuild cut short with the request it
+ * rode on leaves a lease behind, which expires on its own.
+ */
+export async function refreshLeaderboardIfStale(): Promise<void> {
+  const now = Date.now();
+  const semesterStart = getSemesterStart().getTime();
+
+  const claimed = await adminDb().runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(leaderboardDoc());
+    const data = (snapshot.data() ?? {}) as Partial<LeaderboardCache>;
+
+    const thisSemester = data.semesterStart === semesterStart;
+    if (thisSemester && now - (data.at ?? 0) < LEADERBOARD_TTL_MS) return false;
+    if (now - (data.refreshStartedAt ?? 0) < REFRESH_LEASE_MS) return false;
+
+    transaction.set(snapshot.ref, { refreshStartedAt: now }, { merge: true });
+    return true;
+  });
+
+  if (!claimed) return;
+
+  try {
+    await writeLeaderboardCache(await computeLeaderboard());
+  } catch (error) {
+    console.error("Leaderboard refresh failed:", error);
+    // Hand the lease back rather than make the next visitor sit it out
+    await leaderboardDoc().set({ refreshStartedAt: 0 }, { merge: true });
+  }
 }
 
 export interface ShieldGemResult {

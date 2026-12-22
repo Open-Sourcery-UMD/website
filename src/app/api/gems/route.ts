@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/server/requestAuth";
 import { errorResponse, HttpError } from "@/lib/server/httpErrors";
 import {
@@ -6,6 +6,7 @@ import {
   computeGemBreakdown,
   getLeaderboard,
   getShieldGemsToday,
+  refreshLeaderboardIfStale,
 } from "@/lib/server/gems";
 
 // A cold leaderboard rebuild scores every member against GitHub, which can
@@ -29,9 +30,14 @@ export async function GET(request: NextRequest) {
       }
 
       // Members only: it lists other students by name and GitHub
-      case "leaderboard":
+      case "leaderboard": {
         await requireUser(request);
-        return NextResponse.json(await getLeaderboard());
+        const entries = await getLeaderboard();
+        // Rebuilt once the response is out, so this visitor doesn't wait on a
+        // GitHub round trip per member and the next one gets fresh standings
+        after(refreshLeaderboardIfStale);
+        return NextResponse.json(entries);
+      }
 
       default:
         throw new HttpError(400, "Unknown action");
