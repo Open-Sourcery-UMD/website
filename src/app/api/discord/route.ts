@@ -1,19 +1,19 @@
-import { NextRequest, NextResponse } from "next/server";
-import { requireUser } from "@/lib/server/requestAuth";
-import { errorResponse, HttpError } from "@/lib/server/httpErrors";
-import { inviteToServerIfNeeded } from "@/lib/server/discordSync";
-import { DISCORD_INVITE_URL, findMemberByUsername, isDiscordConfigured } from "@/lib/discordApi";
+import { NextRequest, NextResponse } from 'next/server';
+import { requireUser } from '@/lib/server/requestAuth';
+import { errorResponse, HttpError } from '@/lib/server/httpErrors';
+import { inviteToServerIfNeeded } from '@/lib/server/discordSync';
+import { DISCORD_INVITE_URL, findMemberByUsername, isDiscordConfigured } from '@/lib/discordApi';
 
 /** Public: sign-up checks this before there's an account */
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    if (searchParams.get("action") !== "validateUser") {
-      throw new HttpError(400, "Unknown action");
+    if (searchParams.get('action') !== 'validateUser') {
+      throw new HttpError(400, 'Unknown action');
     }
 
-    const username = (searchParams.get("username") || "").slice(0, 100);
-    if (!username.trim()) throw new HttpError(400, "username is required");
+    const username = (searchParams.get('username') || '').slice(0, 100);
+    if (!username.trim()) throw new HttpError(400, 'username is required');
 
     // Without the bot nothing can be checked; the forms then accept the name
     if (!isDiscordConfigured()) {
@@ -39,11 +39,11 @@ export async function POST(request: NextRequest) {
 
     switch (body?.action) {
       // Called at sign-up: invites them to the server if they're not in it
-      case "inviteIfNeeded":
+      case 'inviteIfNeeded':
         return NextResponse.json(await inviteToServerIfNeeded(uid));
 
       default:
-        throw new HttpError(400, "Unknown action");
+        throw new HttpError(400, 'Unknown action');
     }
   } catch (error) {
     return errorResponse(error);

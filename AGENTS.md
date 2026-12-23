@@ -61,7 +61,7 @@ scripts/            Scheduled jobs
 
 ## Style
 
-- Match the file you're editing. Server code uses double quotes, components single.
+- Prettier formats staged files on commit (`.prettierrc.json`).
 - Use the theme tokens and the classes in `src/styles/globals.css` before writing new CSS.
 - Tailwind utilities override component classes, so don't set the same property in both.
 - Dialogs use `useBodyScrollLock` and `useEscapeKey`.

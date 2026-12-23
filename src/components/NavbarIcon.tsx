@@ -1,17 +1,17 @@
-"use client";
+'use client';
 
-import Link from "next/link";
-import { HiOutlineUser, HiOutlineCog } from "react-icons/hi";
-import { useAuth } from "@context/AuthContext";
-import NavDropdown from "./NavDropdown";
+import Link from 'next/link';
+import { HiOutlineUser, HiOutlineCog } from 'react-icons/hi';
+import { useAuth } from '@context/AuthContext';
+import NavDropdown from './NavDropdown';
 
 /** Where someone signed out can go from the account menu */
 export const ACCOUNT_ITEMS = [
-  { name: "Sign Up", link: "/sign-up" },
-  { name: "Log In", link: "/log-in" },
+  { name: 'Sign Up', link: '/sign-up' },
+  { name: 'Log In', link: '/log-in' },
 ];
 
-const ICON_CLASS = "flex items-center text-graphite-soft hover:text-graphite transition-colors";
+const ICON_CLASS = 'flex items-center text-graphite-soft hover:text-graphite transition-colors';
 
 export default function NavbarIcon() {
   const { firebaseUser, loading } = useAuth();

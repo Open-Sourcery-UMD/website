@@ -81,13 +81,7 @@ export function getCurrentSemester(now: Date = new Date()): string {
 }
 
 // Class standing, as used by a project's yearRange
-export const YEAR_LABELS = [
-  'Freshman',
-  'Sophomore',
-  'Junior',
-  'Senior',
-  'Grad Student',
-];
+export const YEAR_LABELS = ['Freshman', 'Sophomore', 'Junior', 'Senior', 'Grad Student'];
 
 const GRAD_STUDENT_STANDING = YEAR_LABELS.length - 1;
 
@@ -135,13 +129,9 @@ export function getClassStanding(
 
 export function formatYearRange(min: number, max: number): string {
   if (min === max) {
-    return YEAR_LABELS[min] === 'Freshman'
-      ? 'Freshmen Only'
-      : `${YEAR_LABELS[min]}s Only`;
+    return YEAR_LABELS[min] === 'Freshman' ? 'Freshmen Only' : `${YEAR_LABELS[min]}s Only`;
   } else if (max === YEAR_LABELS.length - 1) {
-    return YEAR_LABELS[min] === 'Freshman'
-      ? 'Open to Any'
-      : `${YEAR_LABELS[min]}s and Up`;
+    return YEAR_LABELS[min] === 'Freshman' ? 'Open to Any' : `${YEAR_LABELS[min]}s and Up`;
   }
   return `${YEAR_LABELS[min]} – ${YEAR_LABELS[max]}`;
 }
@@ -251,13 +241,13 @@ export function leavingProject(
 }
 
 interface TechnologyGroup {
-  header: string,
-  technologies: string[]
+  header: string;
+  technologies: string[];
 }
 
 interface TopicGroup {
-  header: string,
-  topics: string[]
+  header: string;
+  topics: string[];
 }
 
 type projectStatus = 'PROPOSED' | 'IN_PROGRESS' | 'ARCHIVED';
@@ -286,45 +276,22 @@ export interface Project {
 export const TECHNOLOGIES: TechnologyGroup[] = [
   {
     header: 'Core Languages & Platforms',
-    technologies: [
-      'JavaScript',
-      'TypeScript',
-      'Python',
-      'Java',
-      'C',
-      'C++',
-      'Rust',
-      'Go',
-    ],
+    technologies: ['JavaScript', 'TypeScript', 'Python', 'Java', 'C', 'C++', 'Rust', 'Go'],
   },
 
   {
     header: 'Frontend & Mobile',
-    technologies: [
-      'React',
-      'React Native',
-      'Next.js',
-      'HTML',
-      'CSS',
-    ],
+    technologies: ['React', 'React Native', 'Next.js', 'HTML', 'CSS'],
   },
 
   {
     header: 'Backend & APIs',
-    technologies: [
-      'Node.js',
-      'Express.js',
-      'GraphQL',
-    ],
+    technologies: ['Node.js', 'Express.js', 'GraphQL'],
   },
 
   {
     header: 'AI & Data',
-    technologies: [
-      'PyTorch',
-      'Pandas',
-      'Hugging Face'
-    ],
+    technologies: ['PyTorch', 'Pandas', 'Hugging Face'],
   },
 
   {
@@ -338,37 +305,20 @@ export const TECHNOLOGIES: TechnologyGroup[] = [
       'Microsoft Azure',
       'CI/CD',
       'Git/GitHub',
-      'Jenkins'
+      'Jenkins',
     ],
   },
 
   {
     header: 'Databases',
-    technologies: [
-      'SQL',
-      'NoSQL',
-      'Firebase',
-      'MongoDB',
-      'Cassandra',
-      'Apache Spark',
-      'Redis'
-    ],
+    technologies: ['SQL', 'NoSQL', 'Firebase', 'MongoDB', 'Cassandra', 'Apache Spark', 'Redis'],
   },
-]
+];
 
 export const TOPICS: TopicGroup[] = [
   {
     header: 'Core Languages & Platforms',
-    topics: [
-      'javascript',
-      'typescript',
-      'python',
-      'java',
-      'c',
-      'cpp',
-      'rust',
-      'go',
-    ],
+    topics: ['javascript', 'typescript', 'python', 'java', 'c', 'cpp', 'rust', 'go'],
   },
 
   {
@@ -387,15 +337,7 @@ export const TOPICS: TopicGroup[] = [
 
   {
     header: 'Backend & APIs',
-    topics: [
-      'backend',
-      'fullstack',
-      'nodejs',
-      'express',
-      'rest-api',
-      'graphql',
-      'microservices',
-    ],
+    topics: ['backend', 'fullstack', 'nodejs', 'express', 'rest-api', 'graphql', 'microservices'],
   },
 
   {
@@ -428,38 +370,17 @@ export const TOPICS: TopicGroup[] = [
 
   {
     header: 'DevOps & Infra',
-    topics: [
-      'linux',
-      'docker',
-      'kubernetes',
-      'cloud',
-      'aws',
-      'gcp',
-      'azure',
-      'devops',
-      'ci-cd',
-    ],
+    topics: ['linux', 'docker', 'kubernetes', 'cloud', 'aws', 'gcp', 'azure', 'devops', 'ci-cd'],
   },
 
   {
     header: 'Databases',
-    topics: [
-      'database',
-      'sql',
-      'nosql',
-    ],
+    topics: ['database', 'sql', 'nosql'],
   },
 
   {
     header: 'Security & Crypto',
-    topics: [
-      'security',
-      'cybersecurity',
-      'cryptography',
-      'blockchain',
-      'crypto',
-      'web3',
-    ],
+    topics: ['security', 'cybersecurity', 'cryptography', 'blockchain', 'crypto', 'web3'],
   },
 
   {
@@ -486,11 +407,6 @@ export const TOPICS: TopicGroup[] = [
 
   {
     header: 'Community & Learning',
-    topics: [
-      'open-source',
-      'hackathon',
-      'research',
-      'class-project',
-    ],
+    topics: ['open-source', 'hackathon', 'research', 'class-project'],
   },
-]
+];

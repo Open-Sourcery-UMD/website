@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
-import { requireUser } from "@/lib/server/requestAuth";
-import { errorResponse, HttpError } from "@/lib/server/httpErrors";
+import { NextRequest, NextResponse } from 'next/server';
+import { requireUser } from '@/lib/server/requestAuth';
+import { errorResponse, HttpError } from '@/lib/server/httpErrors';
 import {
   joinProject,
   leaveProject,
@@ -9,7 +9,7 @@ import {
   transferProjectLeadership,
   updateProjectDetails,
   withdrawProposal,
-} from "@/lib/server/memberActions";
+} from '@/lib/server/memberActions';
 
 export async function POST(request: NextRequest) {
   try {
@@ -19,36 +19,36 @@ export async function POST(request: NextRequest) {
 
     switch (action) {
       // Also reports how GitHub and Discord went, so the page can say so
-      case "join":
+      case 'join':
         return NextResponse.json(await joinProject(uid, projectId));
 
-      case "leave":
+      case 'leave':
         await leaveProject(uid, projectId, body?.archive === true);
         break;
 
-      case "propose":
+      case 'propose':
         await proposeProject(uid, body?.proposal);
         break;
 
       // Lets the form catch a taken name on the page it's typed on
-      case "checkName":
+      case 'checkName':
         await requireAvailableProjectName(body?.name);
         break;
 
-      case "withdrawProposal":
+      case 'withdrawProposal':
         await withdrawProposal(uid, projectId);
         break;
 
-      case "transferLeadership":
+      case 'transferLeadership':
         await transferProjectLeadership(uid, projectId, body?.newLeadUid);
         break;
 
-      case "updateDetails":
+      case 'updateDetails':
         await updateProjectDetails(uid, projectId, body?.details);
         break;
 
       default:
-        throw new HttpError(400, "Unknown action");
+        throw new HttpError(400, 'Unknown action');
     }
 
     return NextResponse.json({ success: true });

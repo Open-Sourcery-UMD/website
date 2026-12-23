@@ -20,8 +20,7 @@ export const metadata: Metadata = {
 
 /** Who reports to whom, with the reader's own place highlighted */
 function OrgChart() {
-  const box =
-    'rounded-2xl border px-3 py-2 text-center text-xs font-semibold sm:px-4 sm:text-sm';
+  const box = 'rounded-2xl border px-3 py-2 text-center text-xs font-semibold sm:px-4 sm:text-sm';
   const plain = `${box} border-graphite/10 bg-graphite/[0.03] text-graphite`;
   const you = `${box} border-[#3da2ee] bg-[#8fd0ff]/30 text-azure`;
   const stem = 'h-5 w-px bg-graphite/25';
@@ -45,8 +44,8 @@ export default function LeadDeveloperGuidePage() {
         <>
           As a Lead Developer at Open Sourcery, you&apos;re the technical heartbeat of your project
           and the bridge between Open Sourcery leadership and your dev team. Your success and your
-          team&apos;s success go hand in hand. This guide covers everything you need to set up,
-          run, and grow your project.
+          team&apos;s success go hand in hand. This guide covers everything you need to set up, run,
+          and grow your project.
         </>
       }
       sections={LEAD_DEVELOPER_GUIDE_SECTIONS}
@@ -80,7 +79,7 @@ export default function LeadDeveloperGuidePage() {
         <Steps
           steps={[
             {
-              title: "Register on this website.",
+              title: 'Register on this website.',
               body: "We'll send you an invite to the Open Sourcery GitHub organization.",
             },
             {
@@ -88,8 +87,8 @@ export default function LeadDeveloperGuidePage() {
               body: (
                 <>
                   Navigate to <SiteLink href="/project-proposal-form">Start a Project</SiteLink> and
-                  fill out the details for your project. On our end, we&apos;ll approve your project and create its
-                  repository in our GitHub organization.
+                  fill out the details for your project. On our end, we&apos;ll approve your project
+                  and create its repository in our GitHub organization.
                 </>
               ),
             },
@@ -116,8 +115,8 @@ export default function LeadDeveloperGuidePage() {
       <GuideSection id="running" title="Running Your Project">
         <GuideTopic title="Your GitHub Project Board">
           <p>
-            Your project board should be your team&apos;s single source of truth; keep it updated during and
-            between meetings. A typical board moves through these columns, left to right:
+            Your project board should be your team&apos;s single source of truth; keep it updated
+            during and between meetings. A typical board moves through these columns, left to right:
           </p>
           <BoardColumns />
           <Callout label="Tip">
@@ -139,8 +138,8 @@ export default function LeadDeveloperGuidePage() {
           />
           <Callout label="Optional">
             Tag an issue &quot;help wanted&quot; if you&apos;d like to open it up for cross-team
-            contribution. These automatically appear on Open Sourcery&apos;s org-wide issue
-            tracker, so developers from other projects can pick them up too.
+            contribution. These automatically appear on Open Sourcery&apos;s org-wide issue tracker,
+            so developers from other projects can pick them up too.
           </Callout>
         </GuideTopic>
 
@@ -207,8 +206,8 @@ export default function LeadDeveloperGuidePage() {
           </GuideTopic>
           <GuideTopic title="Passing the Torch">
             <p>
-              Document everything as you go. Good documentation keeps a project alive beyond any
-              one person.
+              Document everything as you go. Good documentation keeps a project alive beyond any one
+              person.
             </p>
           </GuideTopic>
         </div>
@@ -217,10 +216,10 @@ export default function LeadDeveloperGuidePage() {
       <GuideSection id="connected" title="Staying Connected">
         <GuideTopic title="Your Project's Discord Channel">
           <p>
-            Once your repository is created, your project automatically gets its own private
-            Discord channel under the &quot;⚙️ Development&quot; category, named to match your
-            project, with you already in it. Developers are added to it when they join your
-            project and removed if they leave, so there&apos;s nothing to set up or maintain.
+            Once your repository is created, your project automatically gets its own private Discord
+            channel under the &quot;⚙️ Development&quot; category, named to match your project, with
+            you already in it. Developers are added to it when they join your project and removed if
+            they leave, so there&apos;s nothing to set up or maintain.
           </p>
         </GuideTopic>
         <GuideTopic title="Points of Contact">

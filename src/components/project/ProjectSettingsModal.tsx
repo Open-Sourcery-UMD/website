@@ -62,9 +62,7 @@ const ProjectSettingsModal = ({
     project.technologiesRequired ?? []
   );
   const [yearMin, setYearMin] = useState(project.yearRange?.[0] ?? 0);
-  const [yearMax, setYearMax] = useState(
-    project.yearRange?.[1] ?? YEAR_LABELS.length - 1
-  );
+  const [yearMax, setYearMax] = useState(project.yearRange?.[1] ?? YEAR_LABELS.length - 1);
 
   // currentTeamSize can be stale, so it's only the fallback
   const teamFloor = Math.max(members.length || project.currentTeamSize, 1);
@@ -75,9 +73,7 @@ const ProjectSettingsModal = ({
     Math.min(Math.max(project.maxTeamSize, teamFloor), teamCeiling)
   );
   const step = (by: number) =>
-    setMaxTeamSize((current) =>
-      Math.min(Math.max(current + by, teamFloor), teamCeiling)
-    );
+    setMaxTeamSize((current) => Math.min(Math.max(current + by, teamFloor), teamCeiling));
   const [newLeadUid, setNewLeadUid] = useState('');
 
   // The page behind stays put while this is open
@@ -90,8 +86,7 @@ const ProjectSettingsModal = ({
 
   // Leadership can only go to an active member with an Open Sourcery account
   const otherMembers = members.filter(
-    (member) =>
-      member.uid !== currentUid && !member.pending && !member.gitHubOnly
+    (member) => member.uid !== currentUid && !member.pending && !member.gitHubOnly
   );
 
   const toggleUsed = (tech: string) => {
@@ -152,9 +147,7 @@ const ProjectSettingsModal = ({
       onSaved();
       onClose();
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Failed to transfer leadership.'
-      );
+      setError(err instanceof Error ? err.message : 'Failed to transfer leadership.');
     } finally {
       setTransferring(false);
     }
@@ -176,7 +169,9 @@ const ProjectSettingsModal = ({
       >
         <div className="flex items-start justify-between mb-6">
           <div>
-            <h3 id="edit-project-title" className="text-xl font-semibold text-graphite">Edit Project</h3>
+            <h3 id="edit-project-title" className="text-xl font-semibold text-graphite">
+              Edit Project
+            </h3>
             <p className="text-sm text-graphite-soft">{project.projectName}</p>
           </div>
           <button
@@ -315,8 +310,7 @@ const ProjectSettingsModal = ({
           </p>
           {otherMembers.length === 0 ? (
             <p className="text-sm text-graphite-mute">
-              No other active developers with an Open Sourcery account are on
-              this project yet.
+              No other active developers with an Open Sourcery account are on this project yet.
             </p>
           ) : (
             <div className="flex flex-wrap items-center gap-3">

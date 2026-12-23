@@ -23,4 +23,4 @@ export async function checkDiscordUsername(username: string): Promise<DiscordUse
 
 /** What to tell someone whose username isn't in the server */
 export const DISCORD_NOT_FOUND_HINT =
-  "Use your Discord username (shown under your name in Discord), not your display name.";
+  'Use your Discord username (shown under your name in Discord), not your display name.';

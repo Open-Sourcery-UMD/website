@@ -1,36 +1,36 @@
-import { after, NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from 'next/server';
 import {
   getGitHubAccount,
   getOrganizationRepositoryVisibility,
   getProjectOverview,
   getRepositoryMembershipMap,
   isPublicOrgRepository,
-} from "@/lib/githubApi";
-import { getOptionalUser, requireUser } from "@/lib/server/requestAuth";
-import { errorResponse, HttpError } from "@/lib/server/httpErrors";
-import { inviteSelfToOrganization } from "@/lib/server/memberActions";
-import { followRepositoryRenamesIfDue } from "@/lib/server/repositoryNames";
+} from '@/lib/githubApi';
+import { getOptionalUser, requireUser } from '@/lib/server/requestAuth';
+import { errorResponse, HttpError } from '@/lib/server/httpErrors';
+import { inviteSelfToOrganization } from '@/lib/server/memberActions';
+import { followRepositoryRenamesIfDue } from '@/lib/server/repositoryNames';
 
-const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || "Open-Sourcery-UMD";
+const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || 'Open-Sourcery-UMD';
 
 /** The token can read private repositories, so public reads are limited to public ones */
 async function requirePublicRepo(repo: string): Promise<void> {
   if (!(await isPublicOrgRepository(repo, GITHUB_ORG))) {
-    throw new HttpError(404, "Repository not found");
+    throw new HttpError(404, 'Repository not found');
   }
 }
 
 function requireParams(params: Record<string, string | null>): Record<string, string> {
   const missing = Object.keys(params).filter((name) => !params[name]);
   if (missing.length > 0) {
-    throw new HttpError(400, `${missing.join(", ")} ${missing.length > 1 ? "are" : "is"} required`);
+    throw new HttpError(400, `${missing.join(', ')} ${missing.length > 1 ? 'are' : 'is'} required`);
   }
   return params as Record<string, string>;
 }
 
 function splitList(value: string | null): string[] {
-  return (value || "")
-    .split(",")
+  return (value || '')
+    .split(',')
     .map((name) => name.trim())
     .filter(Boolean);
 }
@@ -39,14 +39,14 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
 
   try {
-    switch (searchParams.get("action")) {
-      case "validateUser": {
-        const { username } = requireParams({ username: searchParams.get("username") });
+    switch (searchParams.get('action')) {
+      case 'validateUser': {
+        const { username } = requireParams({ username: searchParams.get('username') });
         const exists = (await getGitHubAccount(username)) !== null;
         return NextResponse.json({ exists });
       }
 
-      case "orgRepos": {
+      case 'orgRepos': {
         const visibility = await getOrganizationRepositoryVisibility(GITHUB_ORG);
         const publicRepos = Array.from(visibility.entries())
           .filter(([, isPrivate]) => !isPrivate)
@@ -57,19 +57,16 @@ export async function GET(request: NextRequest) {
         return NextResponse.json(publicRepos);
       }
 
-      case "repoMembership": {
+      case 'repoMembership': {
         // Comma-separated repository names; GitHub repo names can't contain commas
-        const repos = splitList(searchParams.get("repos"));
+        const repos = splitList(searchParams.get('repos'));
 
         // Skipping the cache is for signed-in callers, to protect the token's rate limit
         const [fresh, visibility] = await Promise.all([
-          searchParams.get("fresh") === "1" &&
-            getOptionalUser(request).then((uid) => uid !== null),
+          searchParams.get('fresh') === '1' && getOptionalUser(request).then((uid) => uid !== null),
           getOrganizationRepositoryVisibility(GITHUB_ORG),
         ]);
-        const publicRepos = repos.filter(
-          (name) => visibility.get(name.toLowerCase()) === false
-        );
+        const publicRepos = repos.filter((name) => visibility.get(name.toLowerCase()) === false);
 
         const result = await getRepositoryMembershipMap(GITHUB_ORG, publicRepos, { fresh });
 
@@ -85,15 +82,15 @@ export async function GET(request: NextRequest) {
         return NextResponse.json(result);
       }
 
-      case "projectOverview": {
-        const { repo: repoName } = requireParams({ repo: searchParams.get("repo") });
+      case 'projectOverview': {
+        const { repo: repoName } = requireParams({ repo: searchParams.get('repo') });
         await requirePublicRepo(repoName);
         const overview = await getProjectOverview(GITHUB_ORG, repoName);
         return NextResponse.json(overview);
       }
 
       default:
-        throw new HttpError(400, "Unknown action");
+        throw new HttpError(400, 'Unknown action');
     }
   } catch (error) {
     return errorResponse(error);
@@ -106,7 +103,7 @@ export async function POST(request: NextRequest) {
     const { action } = body ?? {};
 
     switch (action) {
-      case "inviteOrg": {
+      case 'inviteOrg': {
         // The account invited is always the caller's own, from their profile
         const uid = await requireUser(request);
         await inviteSelfToOrganization(uid);
@@ -114,7 +111,7 @@ export async function POST(request: NextRequest) {
       }
 
       default:
-        throw new HttpError(400, "Unknown action");
+        throw new HttpError(400, 'Unknown action');
     }
   } catch (error) {
     return errorResponse(error);

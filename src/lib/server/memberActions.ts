@@ -1,7 +1,7 @@
 /** The browser's checks are only for show: enforce every rule here */
-import { DocumentData, Timestamp } from "firebase-admin/firestore";
-import { adminAuth, adminDb } from "./firebaseAdmin";
-import { HttpError } from "./httpErrors";
+import { DocumentData, Timestamp } from 'firebase-admin/firestore';
+import { adminAuth, adminDb } from './firebaseAdmin';
+import { HttpError } from './httpErrors';
 import {
   getRepositoryMembership,
   inviteUserToOrganization,
@@ -9,8 +9,8 @@ import {
   isRepositoryNameTaken,
   removeUserFromRepository,
   RepositoryMembership,
-} from "@/lib/githubApi";
-import { sendEmail } from "@/lib/emailService";
+} from '@/lib/githubApi';
+import { sendEmail } from '@/lib/emailService';
 import {
   CLUB_EMAIL,
   formatYearRange,
@@ -28,13 +28,13 @@ import {
   TECHNOLOGIES,
   TOPICS,
   YEAR_LABELS,
-} from "@/data";
-import { otherAccountsWithLogin } from "./account";
-import { notifyBoardOfProposal } from "./proposalEmail";
-import { addToProjectChannel, grantProjectRoles, removeFromProjectChannel } from "./discordSync";
-import { DISCORD_INVITE_URL } from "@/lib/discordApi";
+} from '@/data';
+import { otherAccountsWithLogin } from './account';
+import { notifyBoardOfProposal } from './proposalEmail';
+import { addToProjectChannel, grantProjectRoles, removeFromProjectChannel } from './discordSync';
+import { DISCORD_INVITE_URL } from '@/lib/discordApi';
 
-const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || "Open-Sourcery-UMD";
+const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || 'Open-Sourcery-UMD';
 const ADMIN_EMAIL = `Open Sourcery <${CLUB_EMAIL}>`;
 
 // Long enough to cover a join end to end; short enough that a lock left by a
@@ -55,8 +55,8 @@ interface ProjectRecord {
 function toProjectRecord(id: string, data: DocumentData): ProjectRecord {
   return {
     id,
-    projectName: data.projectName || "",
-    repositoryName: data.repositoryName || "",
+    projectName: data.projectName || '',
+    repositoryName: data.repositoryName || '',
     status: data.status,
     pointOfContact: data.pointOfContact,
     maxTeamSize: Number(data.maxTeamSize) || 0,
@@ -77,30 +77,30 @@ function hasMember(members: RepositoryMembership, login: string): boolean {
 }
 
 async function getProject(projectId: unknown): Promise<ProjectRecord> {
-  if (typeof projectId !== "string" || !projectId) {
-    throw new HttpError(400, "projectId is required");
+  if (typeof projectId !== 'string' || !projectId) {
+    throw new HttpError(400, 'projectId is required');
   }
 
-  const snapshot = await adminDb().collection("projects").doc(projectId).get();
+  const snapshot = await adminDb().collection('projects').doc(projectId).get();
   if (!snapshot.exists) {
-    throw new HttpError(404, "Project not found");
+    throw new HttpError(404, 'Project not found');
   }
 
   return toProjectRecord(snapshot.id, snapshot.data()!);
 }
 
 async function getProfile(uid: string): Promise<DocumentData> {
-  const snapshot = await adminDb().collection("users").doc(uid).get();
+  const snapshot = await adminDb().collection('users').doc(uid).get();
   if (!snapshot.exists) {
-    throw new HttpError(404, "Your profile could not be found");
+    throw new HttpError(404, 'Your profile could not be found');
   }
   return snapshot.data()!;
 }
 
 function requireGitHubUsername(profile: DocumentData): string {
-  const login = (profile.gitHubUsername || "").trim();
+  const login = (profile.gitHubUsername || '').trim();
   if (!login) {
-    throw new HttpError(400, "Add your GitHub username in Settings first");
+    throw new HttpError(400, 'Add your GitHub username in Settings first');
   }
   if (!isGitHubUsername(login)) {
     throw new HttpError(400, "Your GitHub username isn't valid. Correct it in Settings first.");
@@ -118,14 +118,11 @@ async function findPendingProposal(
   uid: string,
   exceptProjectId?: string
 ): Promise<ProjectRecord | null> {
-  const snapshot = await adminDb()
-    .collection("projects")
-    .where("pointOfContact", "==", uid)
-    .get();
+  const snapshot = await adminDb().collection('projects').where('pointOfContact', '==', uid).get();
 
   const pending = snapshot.docs
     .map((doc) => toProjectRecord(doc.id, doc.data()))
-    .find((project) => project.status === "PROPOSED" && project.id !== exceptProjectId);
+    .find((project) => project.status === 'PROPOSED' && project.id !== exceptProjectId);
 
   return pending ?? null;
 }
@@ -135,7 +132,7 @@ async function getMembershipSnapshot(): Promise<{
   projects: ProjectRecord[];
   membershipOf: (project: ProjectRecord) => RepositoryMembership;
 }> {
-  const snapshot = await adminDb().collection("projects").get();
+  const snapshot = await adminDb().collection('projects').get();
   const projects = snapshot.docs
     .map((doc) => toProjectRecord(doc.id, doc.data()))
     .filter((project) => project.repositoryName);
@@ -148,7 +145,7 @@ async function getMembershipSnapshot(): Promise<{
 
   const membership = new Map<string, RepositoryMembership>();
   results.forEach((result, index) => {
-    if (result.status === "rejected") {
+    if (result.status === 'rejected') {
       console.error(
         `Couldn't read membership of ${projects[index].repositoryName}:`,
         result.reason
@@ -170,14 +167,17 @@ async function getMembershipSnapshot(): Promise<{
 
 /** Stops two tabs both passing the "not on a project" check */
 async function withJoinLock<T>(uid: string, fn: () => Promise<T>): Promise<T> {
-  const lockRef = adminDb().collection("joinLocks").doc(uid);
+  const lockRef = adminDb().collection('joinLocks').doc(uid);
 
   await adminDb().runTransaction(async (transaction) => {
     const lock = await transaction.get(lockRef);
     const acquiredAt: number | undefined = lock.data()?.acquiredAt?.toMillis?.();
 
     if (acquiredAt && Date.now() - acquiredAt < JOIN_LOCK_TTL_MS) {
-      throw new HttpError(409, "You already have a request in progress. Please try again in a moment.");
+      throw new HttpError(
+        409,
+        'You already have a request in progress. Please try again in a moment.'
+      );
     }
 
     transaction.set(lockRef, { acquiredAt: Timestamp.now() });
@@ -186,16 +186,16 @@ async function withJoinLock<T>(uid: string, fn: () => Promise<T>): Promise<T> {
   try {
     return await fn();
   } finally {
-    await lockRef.delete().catch((error) =>
-      console.error(`Failed to release join lock for ${uid}:`, error)
-    );
+    await lockRef
+      .delete()
+      .catch((error) => console.error(`Failed to release join lock for ${uid}:`, error));
   }
 }
 
 /** Best-effort: a stale count isn't worth failing the request */
 async function storeTeamSize(project: ProjectRecord, size: number): Promise<void> {
   try {
-    await adminDb().collection("projects").doc(project.id).update({ currentTeamSize: size });
+    await adminDb().collection('projects').doc(project.id).update({ currentTeamSize: size });
   } catch (error) {
     console.error(`Error storing team size for ${project.projectName}:`, error);
   }
@@ -224,23 +224,22 @@ async function notifyLeadOfJoin(
   try {
     if (!project.pointOfContact) return;
 
-    const lead = await adminDb().collection("users").doc(project.pointOfContact).get();
+    const lead = await adminDb().collection('users').doc(project.pointOfContact).get();
     const leadEmail = lead.data()?.email;
     if (!leadEmail) {
       console.warn(`No lead email for project ${project.projectName}; skipping join notification`);
       return;
     }
 
-    const developerName =
-      [profile.firstName, profile.lastName].filter(Boolean).join(" ") || login;
-    const greeting = lead.data()?.firstName ? `Hey ${lead.data()!.firstName},` : "Hey,";
+    const developerName = [profile.firstName, profile.lastName].filter(Boolean).join(' ') || login;
+    const greeting = lead.data()?.firstName ? `Hey ${lead.data()!.firstName},` : 'Hey,';
 
     await sendEmail(
       [leadEmail],
       `[${project.projectName}] New Developer Joined: ${developerName}`,
       `${greeting}\n\n` +
         `${developerName} has joined '${project.projectName}' as a Developer!\n\n` +
-        `  Discord: ${profile.discordUsername || "not set yet"}\n` +
+        `  Discord: ${profile.discordUsername || 'not set yet'}\n` +
         `  GitHub:  ${login}\n\n` +
         (invited
           ? `They've been sent an invitation to the ${project.repositoryName} repository, `
@@ -258,7 +257,7 @@ async function notifyLeadOfJoin(
     );
   } catch (error) {
     // A failed notification shouldn't undo or fail the join
-    console.error("Error sending lead developer notification email:", error);
+    console.error('Error sending lead developer notification email:', error);
   }
 }
 
@@ -289,7 +288,7 @@ function requireYearMatch(project: ProjectRecord, profile: DocumentData): void {
 
   const standing = getClassStanding(profile.graduationYear || null);
   if (standing === null) {
-    throw new HttpError(400, "Set your graduation year in Settings first.");
+    throw new HttpError(400, 'Set your graduation year in Settings first.');
   }
 
   const [min, max] = project.yearRange;
@@ -305,13 +304,13 @@ export async function joinProject(uid: string, projectId: unknown): Promise<Join
   const [profile, project] = await Promise.all([
     getProfile(uid),
     getProject(projectId),
-    requireVerifiedEmail(uid, "joining a project"),
+    requireVerifiedEmail(uid, 'joining a project'),
   ]);
 
   const login = requireGitHubUsername(profile);
 
-  if (project.status === "ARCHIVED") {
-    throw new HttpError(409, "This project is no longer accepting new members.");
+  if (project.status === 'ARCHIVED') {
+    throw new HttpError(409, 'This project is no longer accepting new members.');
   }
   requireYearMatch(project, profile);
 
@@ -362,23 +361,23 @@ export async function joinProject(uid: string, projectId: unknown): Promise<Join
     const members = membershipOf(project);
     const currentSize = members.collaborators.length + members.pendingInvitees.length;
     if (currentSize >= project.maxTeamSize) {
-      throw new HttpError(409, "This project is at its maximum team size.");
+      throw new HttpError(409, 'This project is at its maximum team size.');
     }
 
     const outcome = await inviteUserToRepository(login, GITHUB_ORG, project.repositoryName);
     // The membership was read fresh just above and they weren't on it, so
     // this adds exactly one - no need to ask GitHub again
-    return { teamSize: currentSize + 1, invited: outcome === "invited" };
+    return { teamSize: currentSize + 1, invited: outcome === 'invited' };
   });
 
   let addedToChannel: boolean | null = null;
   await Promise.all([
     storeTeamSize(project, teamSize),
     notifyLeadOfJoin(project, profile, login, invited),
-    bestEffortDiscord("channel add", async () => {
+    bestEffortDiscord('channel add', async () => {
       addedToChannel = await addToProjectChannel(project.id, profile.discordUsername);
     }),
-    bestEffortDiscord("role grant", () => grantProjectRoles(profile.discordUsername, false)),
+    bestEffortDiscord('role grant', () => grantProjectRoles(profile.discordUsername, false)),
   ]);
 
   return { invited, discord: { addedToChannel, inviteUrl: DISCORD_INVITE_URL } };
@@ -393,12 +392,12 @@ export async function leaveProject(
   const [profile, project] = await Promise.all([
     getProfile(uid),
     getProject(projectId),
-    requireVerifiedEmail(uid, "leaving a project"),
+    requireVerifiedEmail(uid, 'leaving a project'),
   ]);
 
   const login = requireGitHubUsername(profile);
 
-  if (project.pointOfContact === uid && project.status !== "ARCHIVED") {
+  if (project.pointOfContact === uid && project.status !== 'ARCHIVED') {
     if (!(await isAloneOnProject(project, login))) {
       throw new HttpError(409, leadCannotLeaveMessage(project.projectName));
     }
@@ -414,7 +413,7 @@ export async function leaveProject(
   await removeUserFromRepository(login, GITHUB_ORG, project.repositoryName);
   await Promise.all([
     refreshTeamSize(project),
-    bestEffortDiscord("channel removal", () =>
+    bestEffortDiscord('channel removal', () =>
       removeFromProjectChannel(project.id, profile.discordUsername)
     ),
   ]);
@@ -432,8 +431,8 @@ async function isAloneOnProject(project: ProjectRecord, login: string): Promise<
 
 /** Winds up a project whose lead is leaving with nobody to take over */
 async function archiveProject(project: ProjectRecord, lead: DocumentData): Promise<void> {
-  await adminDb().collection("projects").doc(project.id).update({
-    status: "ARCHIVED",
+  await adminDb().collection('projects').doc(project.id).update({
+    status: 'ARCHIVED',
     // The daily job emails the team of an archived project; there isn't one
     archiveNotificationSent: true,
   });
@@ -449,7 +448,7 @@ async function archiveProject(project: ProjectRecord, lead: DocumentData): Promi
         `- Open Sourcery Website`
     );
   } catch (error) {
-    console.error("Error notifying the board of an archived project:", error);
+    console.error('Error notifying the board of an archived project:', error);
   }
 }
 
@@ -475,7 +474,7 @@ function readDetails(input: unknown): ProjectDetails {
 
   const technologiesUsed = chosen(details.technologiesUsed, ALL_TECHNOLOGIES);
   if (technologiesUsed.length === 0) {
-    throw new HttpError(400, "Select at least one technology.");
+    throw new HttpError(400, 'Select at least one technology.');
   }
 
   const range = Array.isArray(details.yearRange) ? details.yearRange : [];
@@ -488,7 +487,7 @@ function readDetails(input: unknown): ProjectDetails {
 
   const maxTeamSize = Number(details.maxTeamSize);
   if (!Number.isInteger(maxTeamSize) || maxTeamSize < 1) {
-    throw new HttpError(400, "Team size must be a whole number.");
+    throw new HttpError(400, 'Team size must be a whole number.');
   }
 
   return {
@@ -507,7 +506,7 @@ export async function updateProjectDetails(
 ): Promise<void> {
   const project = await getProject(projectId);
   if (project.pointOfContact !== uid) {
-    throw new HttpError(403, "Only the lead of this project can change its settings.");
+    throw new HttpError(403, 'Only the lead of this project can change its settings.');
   }
 
   const details = readDetails(input);
@@ -530,12 +529,15 @@ export async function updateProjectDetails(
   if (details.maxTeamSize < floor) {
     throw new HttpError(
       409,
-      `${floor} ${floor === 1 ? "person is" : "people are"} already on the team, so you can't ` +
+      `${floor} ${floor === 1 ? 'person is' : 'people are'} already on the team, so you can't ` +
         `go below that.`
     );
   }
 
-  await adminDb().collection("projects").doc(project.id).update({ ...details });
+  await adminDb()
+    .collection('projects')
+    .doc(project.id)
+    .update({ ...details });
 }
 
 /** The outgoing lead's role is left to the daily sync, which knows if they lead another */
@@ -544,22 +546,22 @@ export async function transferProjectLeadership(
   projectId: unknown,
   newLeadUid: unknown
 ): Promise<void> {
-  if (typeof newLeadUid !== "string" || !newLeadUid) {
-    throw new HttpError(400, "newLeadUid is required");
+  if (typeof newLeadUid !== 'string' || !newLeadUid) {
+    throw new HttpError(400, 'newLeadUid is required');
   }
 
   const project = await getProject(projectId);
   if (project.pointOfContact !== uid) {
-    throw new HttpError(403, "Only the current lead can hand over a project.");
+    throw new HttpError(403, 'Only the current lead can hand over a project.');
   }
   if (newLeadUid === uid) {
-    throw new HttpError(409, "You already lead this project.");
+    throw new HttpError(409, 'You already lead this project.');
   }
 
   const newLead = await getProfile(newLeadUid);
-  const login = (newLead.gitHubUsername || "").trim();
+  const login = (newLead.gitHubUsername || '').trim();
   if (!login) {
-    throw new HttpError(409, "The new lead needs a GitHub username on their profile first.");
+    throw new HttpError(409, 'The new lead needs a GitHub username on their profile first.');
   }
 
   // Read fresh: someone may have left since the page was opened
@@ -569,33 +571,31 @@ export async function transferProjectLeadership(
   const target = normalizeLogin(login);
 
   if (members.collaborators.some((member) => normalizeLogin(member) === target)) {
-    await adminDb().collection("projects").doc(project.id).update({
+    await adminDb().collection('projects').doc(project.id).update({
       pointOfContact: newLeadUid,
     });
-    await bestEffortDiscord("role grant", () =>
-      grantProjectRoles(newLead.discordUsername, true)
-    );
+    await bestEffortDiscord('role grant', () => grantProjectRoles(newLead.discordUsername, true));
     return;
   }
 
   // An invitation not yet accepted isn't access: they couldn't merge anything
   if (members.pendingInvitees.some((member) => normalizeLogin(member) === target)) {
-    throw new HttpError(409, "The new lead has to accept their repository invitation first.");
+    throw new HttpError(409, 'The new lead has to accept their repository invitation first.');
   }
 
-  throw new HttpError(409, "The new lead has to be a member of the project.");
+  throw new HttpError(409, 'The new lead has to be a member of the project.');
 }
 
 /** Must be unused: the daily job reads an existing repository as approval */
 export async function requireAvailableProjectName(name: unknown): Promise<string> {
   if (
-    typeof name !== "string" ||
+    typeof name !== 'string' ||
     name.length > PROJECT_NAME_MAX ||
     !PROJECT_NAME_PATTERN.test(name)
   ) {
     throw new HttpError(
       400,
-      "Must be a valid GitHub repository name (lowercase letters, numbers, and hyphens only)."
+      'Must be a valid GitHub repository name (lowercase letters, numbers, and hyphens only).'
     );
   }
 
@@ -603,14 +603,17 @@ export async function requireAvailableProjectName(name: unknown): Promise<string
   try {
     const [onGitHub, projects] = await Promise.all([
       isRepositoryNameTaken(name, GITHUB_ORG),
-      adminDb().collection("projects").select("repositoryName").get(),
+      adminDb().collection('projects').select('repositoryName').get(),
     ]);
     taken =
       onGitHub ||
-      projects.docs.some((doc) => normalizeLogin(doc.data().repositoryName || "") === name);
+      projects.docs.some((doc) => normalizeLogin(doc.data().repositoryName || '') === name);
   } catch (error) {
     console.error(`Couldn't check whether "${name}" is taken:`, error);
-    throw new HttpError(503, "We couldn't check that name with GitHub. Please try again in a moment.");
+    throw new HttpError(
+      503,
+      "We couldn't check that name with GitHub. Please try again in a moment."
+    );
   }
 
   if (taken) {
@@ -628,7 +631,7 @@ export async function proposeProject(uid: string, input: unknown): Promise<void>
     throw new HttpError(400, `A project can have at most ${MAX_TEAM_SIZE} spots.`);
   }
 
-  const description = typeof proposal.description === "string" ? proposal.description.trim() : "";
+  const description = typeof proposal.description === 'string' ? proposal.description.trim() : '';
   if (description.length < PROJECT_DESCRIPTION_MIN) {
     throw new HttpError(400, `Description must be at least ${PROJECT_DESCRIPTION_MIN} characters.`);
   }
@@ -643,7 +646,7 @@ export async function proposeProject(uid: string, input: unknown): Promise<void>
 
   const [profile] = await Promise.all([
     getProfile(uid),
-    requireVerifiedEmail(uid, "proposing a project"),
+    requireVerifiedEmail(uid, 'proposing a project'),
   ]);
   const login = requireGitHubUsername(profile);
 
@@ -656,7 +659,10 @@ export async function proposeProject(uid: string, input: unknown): Promise<void>
       getMembershipSnapshot(),
     ]);
     if (pending) {
-      throw new HttpError(409, `Your proposal "${pending.projectName}" is already awaiting review.`);
+      throw new HttpError(
+        409,
+        `Your proposal "${pending.projectName}" is already awaiting review.`
+      );
     }
     if (projects.some((project) => hasMember(membershipOf(project), login))) {
       throw new HttpError(
@@ -665,18 +671,20 @@ export async function proposeProject(uid: string, input: unknown): Promise<void>
       );
     }
 
-    const ref = await adminDb().collection("projects").add({
-      ...details,
-      projectName: name,
-      repositoryName: name,
-      description,
-      topics,
-      pointOfContact: uid,
-      createdAt: Timestamp.now(),
-      currentTeamSize: 1, // The proposer
-      status: "PROPOSED",
-      boardNotified: false,
-    });
+    const ref = await adminDb()
+      .collection('projects')
+      .add({
+        ...details,
+        projectName: name,
+        repositoryName: name,
+        description,
+        topics,
+        pointOfContact: uid,
+        createdAt: Timestamp.now(),
+        currentTeamSize: 1, // The proposer
+        status: 'PROPOSED',
+        boardNotified: false,
+      });
     return ref.id;
   });
 
@@ -685,7 +693,7 @@ export async function proposeProject(uid: string, input: unknown): Promise<void>
   } catch (error) {
     // The proposal is safely stored, and the daily job emails the board about
     // any they haven't been told of
-    console.error("Error emailing the board about a proposal:", error);
+    console.error('Error emailing the board about a proposal:', error);
   }
 }
 
@@ -693,31 +701,31 @@ export async function withdrawProposal(uid: string, projectId: unknown): Promise
   const project = await getProject(projectId);
 
   if (project.pointOfContact !== uid) {
-    throw new HttpError(403, "Only the person who proposed this project can withdraw it.");
+    throw new HttpError(403, 'Only the person who proposed this project can withdraw it.');
   }
-  if (project.status !== "PROPOSED") {
+  if (project.status !== 'PROPOSED') {
     throw new HttpError(409, "Only a proposal that's still awaiting review can be withdrawn.");
   }
 
-  await adminDb().collection("projects").doc(project.id).delete();
+  await adminDb().collection('projects').doc(project.id).delete();
 
   // The board was emailed when it was proposed - tell them to stop setting it up
   try {
     const profile = await getProfile(uid);
     const proposer =
-      [profile.firstName, profile.lastName].filter(Boolean).join(" ") || "The proposer";
+      [profile.firstName, profile.lastName].filter(Boolean).join(' ') || 'The proposer';
 
     await sendEmail(
       [ADMIN_EMAIL],
       `[WITHDRAWN] Project proposal withdrawn: ${project.projectName}`,
       `Dear Open Sourcery Team,\n\n` +
-        `${proposer} (${profile.email || "no email"}) has withdrawn their proposal for ` +
+        `${proposer} (${profile.email || 'no email'}) has withdrawn their proposal for ` +
         `'${project.projectName}'. No further action is needed; if you had started ` +
         `setting it up (e.g. creating the ${project.repositoryName} repository), you can stop.\n\n` +
         `- Open Sourcery Website`
     );
   } catch (error) {
-    console.error("Error notifying the board of a withdrawn proposal:", error);
+    console.error('Error notifying the board of a withdrawn proposal:', error);
   }
 }
 
@@ -730,18 +738,18 @@ export async function inviteSelfToOrganization(uid: string): Promise<void> {
 export async function deleteAccount(uid: string): Promise<void> {
   const db = adminDb();
   const [profileSnapshot, ledSnapshot] = await Promise.all([
-    db.collection("users").doc(uid).get(),
-    db.collection("projects").where("pointOfContact", "==", uid).get(),
+    db.collection('users').doc(uid).get(),
+    db.collection('projects').where('pointOfContact', '==', uid).get(),
   ]);
   const profile = profileSnapshot.data() ?? {};
   const led = ledSnapshot.docs.map((doc) => toProjectRecord(doc.id, doc.data()));
 
-  const login = (profile.gitHubUsername || "").trim();
+  const login = (profile.gitHubUsername || '').trim();
 
   // A team can't be left without its lead, but a project with nobody else on
   // it can end with them. All of them are checked before any is archived.
   const leading = led.filter(
-    (project) => project.status !== "PROPOSED" && project.status !== "ARCHIVED"
+    (project) => project.status !== 'PROPOSED' && project.status !== 'ARCHIVED'
   );
   for (const project of leading) {
     if (!(await isAloneOnProject(project, login))) {
@@ -759,14 +767,12 @@ export async function deleteAccount(uid: string): Promise<void> {
     const current = projects.filter((project) => hasMember(membershipOf(project), login));
 
     await Promise.all(
-      current.map((project) =>
-        removeUserFromRepository(login, GITHUB_ORG, project.repositoryName)
-      )
+      current.map((project) => removeUserFromRepository(login, GITHUB_ORG, project.repositoryName))
     );
     await Promise.all([
       ...current.map(refreshTeamSize),
       ...current.map((project) =>
-        bestEffortDiscord("channel removal", () =>
+        bestEffortDiscord('channel removal', () =>
           removeFromProjectChannel(project.id, profile.discordUsername)
         )
       ),
@@ -776,13 +782,13 @@ export async function deleteAccount(uid: string): Promise<void> {
   // Needs the profile for the board's email, so it runs before the delete
   await Promise.all(
     led
-      .filter((project) => project.status === "PROPOSED")
+      .filter((project) => project.status === 'PROPOSED')
       .map((project) => withdrawProposal(uid, project.id))
   );
 
   await Promise.all([
-    db.collection("users").doc(uid).delete(),
-    db.collection("joinLocks").doc(uid).delete(),
+    db.collection('users').doc(uid).delete(),
+    db.collection('joinLocks').doc(uid).delete(),
   ]);
   await adminAuth().deleteUser(uid);
 }

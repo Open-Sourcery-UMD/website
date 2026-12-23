@@ -63,7 +63,10 @@ export function GuidePage({
             }
           >
             Read the {otherGuide.title}
-            <span aria-hidden className="transition-transform duration-300 group-hover:translate-x-1">
+            <span
+              aria-hidden
+              className="transition-transform duration-300 group-hover:translate-x-1"
+            >
               →
             </span>
           </Link>
@@ -198,7 +201,6 @@ export function BoardColumns() {
     </ol>
   );
 }
-
 
 export function GuideCard({
   href,

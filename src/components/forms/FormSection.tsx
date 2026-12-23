@@ -1,4 +1,4 @@
-import React from "react";
+import React from 'react';
 
 interface FormSectionProps {
   children: React.ReactNode;
@@ -35,7 +35,7 @@ const FormSection: React.FC<FormSectionProps> = ({
         noValidate
         onSubmit={handleSubmit}
         className={`w-full max-w-4xl bg-white rounded-br-2xl rounded-bl-2xl shadow-[0_0_10px_0_white] ${
-          compact ? "px-6 pt-5 pb-6 sm:px-8 sm:pb-8" : "p-10"
+          compact ? 'px-6 pt-5 pb-6 sm:px-8 sm:pb-8' : 'p-10'
         }`}
       >
         {children}
@@ -44,14 +44,14 @@ const FormSection: React.FC<FormSectionProps> = ({
         {errorMessage && errorMessage.trim().length > 0 && (
           <div
             role="alert"
-            className={`text-sm text-red-600 font-medium ${compact ? "mt-3" : "mt-6 ml-10"}`}
+            className={`text-sm text-red-600 font-medium ${compact ? 'mt-3' : 'mt-6 ml-10'}`}
           >
             {errorMessage}
           </div>
         )}
 
         {/* Buttons */}
-        <div className={`flex justify-end gap-4 ${compact ? "mt-6" : "mt-8"}`}>
+        <div className={`flex justify-end gap-4 ${compact ? 'mt-6' : 'mt-8'}`}>
           {onBack && (
             <button
               type="button"

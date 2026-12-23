@@ -1,14 +1,8 @@
-"use client";
+'use client';
 
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  ReactNode,
-} from "react";
-import { CalendarEvent } from "@/types/events";
-import { isEventOngoing } from "@/lib/eventService";
+import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { CalendarEvent } from '@/types/events';
+import { isEventOngoing } from '@/lib/eventService';
 
 // How often to check whether an event has started or finished, for a page
 // that's been left open
@@ -33,17 +27,17 @@ export function EventProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch("/api/events");
+        const res = await fetch('/api/events');
 
         if (!res.ok) {
-          throw new Error("Failed to fetch events");
+          throw new Error('Failed to fetch events');
         }
 
         const data: CalendarEvent[] = await res.json();
         setEvents(data);
       } catch (err) {
-        console.error("Failed to load events:", err);
-        setError(err instanceof Error ? err.message : "Unknown error");
+        console.error('Failed to load events:', err);
+        setError(err instanceof Error ? err.message : 'Unknown error');
       } finally {
         setLoading(false);
       }
@@ -77,7 +71,7 @@ export function EventProvider({ children }: { children: ReactNode }) {
 export function useEvents() {
   const context = useContext(EventContext);
   if (!context) {
-    throw new Error("useEvents must be used within EventProvider");
+    throw new Error('useEvents must be used within EventProvider');
   }
   return context;
 }

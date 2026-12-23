@@ -1,15 +1,7 @@
 'use client';
 
 import { db } from '@/firebaseConfig';
-import {
-  collection,
-  doc,
-  DocumentData,
-  getDoc,
-  getDocs,
-  query,
-  where,
-} from 'firebase/firestore';
+import { collection, doc, DocumentData, getDoc, getDocs, query, where } from 'firebase/firestore';
 import { Project } from '@/data';
 import {
   getOrganizationRepositories,
@@ -75,7 +67,9 @@ export async function getFirestoreProjects(): Promise<Project[]> {
       if (validRepos.size === 0 || validRepos.has((project.repositoryName || '').toLowerCase())) {
         return true;
       }
-      console.warn(`Project ${project.projectName} has no matching GitHub repo: ${project.repositoryName}`);
+      console.warn(
+        `Project ${project.projectName} has no matching GitHub repo: ${project.repositoryName}`
+      );
       return false;
     });
 
@@ -151,10 +145,7 @@ export function getRepositoryMembers(
 }
 
 /** Usually one, but access granted on GitHub can put someone on several */
-export function getProjectsForUser(
-  snapshot: ProjectMembership,
-  gitHubUsername: string
-): Project[] {
+export function getProjectsForUser(snapshot: ProjectMembership, gitHubUsername: string): Project[] {
   const login = normalizeLogin(gitHubUsername || '');
   if (!login) return [];
 
@@ -205,9 +196,7 @@ export async function withdrawProposal(projectId: string): Promise<void> {
   await postAuthorized('/api/projects', { action: 'withdrawProposal', projectId });
 }
 
-export async function getProjectTeamMembers(
-  project: Project
-): Promise<ProjectTeamMember[]> {
+export async function getProjectTeamMembers(project: Project): Promise<ProjectTeamMember[]> {
   try {
     const params = new URLSearchParams({ action: 'team', projectId: project.id });
     const response = await authorizedFetch(`/api/profiles?${params}`);

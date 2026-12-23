@@ -95,11 +95,7 @@ function EventNotice({ event, onEngage, onDone }: EventNoticeProps) {
           }}
         >
           {justCheckedIn ? (
-            <Link
-              href="/gems"
-              className="flex items-center gap-2 pr-3 text-sm"
-              role="status"
-            >
+            <Link href="/gems" className="flex items-center gap-2 pr-3 text-sm" role="status">
               <FaGem className="shrink-0 text-ycs-green" aria-hidden />
               <span className="font-semibold text-graphite">You&apos;re checked in</span>
               <span className="font-display font-bold text-ycs-green">
@@ -115,8 +111,8 @@ function EventNotice({ event, onEngage, onDone }: EventNoticeProps) {
               </span>
 
               <span className="min-w-0 truncate text-sm text-graphite-soft">
-                <span className="font-semibold text-graphite">{event.summary}</span>{' '}
-                is happening now
+                <span className="font-semibold text-graphite">{event.summary}</span> is happening
+                now
               </span>
 
               <button
@@ -149,7 +145,8 @@ function EventNotice({ event, onEngage, onDone }: EventNoticeProps) {
           onCheckedIn={(attended) => {
             // So the bar knows without the profile being read again
             setFirestoreUser(
-              (user) => user && { ...user, eventsAttended: [...(user.eventsAttended ?? []), attended] }
+              (user) =>
+                user && { ...user, eventsAttended: [...(user.eventsAttended ?? []), attended] }
             );
             setShowModal(false);
             setJustCheckedIn(true);

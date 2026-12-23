@@ -17,28 +17,22 @@ const FormHeader: React.FC<FormHeaderProps> = ({
 }) => {
   const showProgress = pageCount > 1 && sectionLabels.length > 1;
 
-  const currentLabel =
-    sectionLabels[currPage - 1] || "";
+  const currentLabel = sectionLabels[currPage - 1] || '';
 
   return (
     <div className="w-full flex justify-center">
       <div
         className={`w-full max-w-4xl bg-white rounded-tr-2xl rounded-tl-2xl shadow-[0_0_10px_0_white] ${
-          compact ? "px-6 pt-6 pb-1 sm:px-8 sm:pt-8" : "p-8 md:p-10"
+          compact ? 'px-6 pt-6 pb-1 sm:px-8 sm:pt-8' : 'p-8 md:p-10'
         }`}
       >
-        
         {/* Title */}
-        <h1 className={`font-semibold text-gray-900 ${compact ? "text-2xl" : "text-3xl"}`}>
+        <h1 className={`font-semibold text-gray-900 ${compact ? 'text-2xl' : 'text-3xl'}`}>
           {title}
         </h1>
 
         {/* Current Section Label */}
-        {showProgress && (
-          <div className="mt-2 text-sm text-gray-500">
-            {currentLabel}
-          </div>
-        )}
+        {showProgress && <div className="mt-2 text-sm text-gray-500">{currentLabel}</div>}
 
         {/* Progress Indicator */}
         {showProgress && (
@@ -50,18 +44,12 @@ const FormHeader: React.FC<FormHeaderProps> = ({
                 const isCurrent = stepNumber === currPage;
 
                 return (
-                  <div
-                    key={index}
-                    className="flex-1 flex flex-col items-center relative"
-                  >
+                  <div key={index} className="flex-1 flex flex-col items-center relative">
                     {/* Line (left side) */}
                     {index !== 0 && (
                       <div
                         className={`absolute top-4 -left-1/2 w-full h-0.5 
-                        ${stepNumber <= currPage
-                          ? "bg-blue-600"
-                          : "bg-gray-300"
-                        }`}
+                        ${stepNumber <= currPage ? 'bg-blue-600' : 'bg-gray-300'}`}
                       />
                     )}
 
@@ -70,10 +58,10 @@ const FormHeader: React.FC<FormHeaderProps> = ({
                       className={`w-8 h-8 flex items-center justify-center rounded-full text-sm font-medium z-10
                         ${
                           isCompleted
-                            ? "bg-blue-600 text-white"
+                            ? 'bg-blue-600 text-white'
                             : isCurrent
-                            ? "bg-indigo-600 text-white"
-                            : "bg-gray-300 text-gray-700"
+                              ? 'bg-indigo-600 text-white'
+                              : 'bg-gray-300 text-gray-700'
                         }
                       `}
                     >
@@ -81,9 +69,7 @@ const FormHeader: React.FC<FormHeaderProps> = ({
                     </div>
 
                     {/* Label */}
-                    <div className="mt-2 text-xs text-center text-gray-600">
-                      {label}
-                    </div>
+                    <div className="mt-2 text-xs text-center text-gray-600">{label}</div>
                   </div>
                 );
               })}

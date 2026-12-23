@@ -14,10 +14,7 @@ export interface CrestPlacement {
 export function placeCrest(wordmarkRight: number, viewportWidth: number): CrestPlacement {
   const gap = Math.max(0, viewportWidth - wordmarkRight);
 
-  const width = Math.max(
-    CREST_MIN_WIDTH,
-    Math.min(CREST_MAX_WIDTH, gap - CREST_MARGIN * 2)
-  );
+  const width = Math.max(CREST_MIN_WIDTH, Math.min(CREST_MAX_WIDTH, gap - CREST_MARGIN * 2));
 
   // Centred in the gap, then held inside both edges. The right edge wins if
   // even the smallest crest can't fit, so it never leaves the screen.

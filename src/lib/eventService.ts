@@ -1,9 +1,9 @@
-import { CalendarEvent } from "@/types/events";
-import { clubDate } from "@/data";
+import { CalendarEvent } from '@/types/events';
+import { clubDate } from '@/data';
 
 export const UPCOMING_EVENTS = 4;
 
-type EventTime = CalendarEvent["start"];
+type EventTime = CalendarEvent['start'];
 
 /** An all-day event ends the day after its last one */
 export function eventTime(time: EventTime): Date {

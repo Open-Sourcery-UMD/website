@@ -1,5 +1,3 @@
-import { DocumentData } from "firebase-admin/firestore";
-import { adminDb } from "./firebaseAdmin";
 import {
   CLUB_TIME_ZONE,
   eventGemValue,
@@ -9,7 +7,8 @@ import {
   SHIELD_GEM_VALUE,
   SHIELD_GEMS_PER_DAY,
   SHIELD_GEMS_PER_SEMESTER,
-} from "@/data";
+} from '@/data';
+import { eventTime } from '@/lib/eventService';
 import {
   getCurrentRepositoryNames,
   getMergedPRsInOtherReposBatch,
@@ -17,10 +16,11 @@ import {
   getReviewCountsForRepo,
   getUserRepositoryActivity,
   OutsidePR,
-} from "@/lib/githubApi";
-import { eventTime } from "@/lib/eventService";
+} from '@/lib/githubApi';
+import { DocumentData } from 'firebase-admin/firestore';
+import { adminDb } from './firebaseAdmin';
 
-const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || "Open-Sourcery-UMD";
+const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || 'Open-Sourcery-UMD';
 
 const LEADERBOARD_SIZE = 5;
 const LEADERBOARD_TTL_MS = 10 * 60_000;
@@ -33,7 +33,7 @@ export interface GemAction {
   /** Gems per unit - per issue or PR for aggregated lines, else the line's total */
   gems: number;
   /** Set on lines that aggregate several of the same thing */
-  unit?: "issue" | "PR" | "review" | "shield";
+  unit?: 'issue' | 'PR' | 'review' | 'shield';
   date?: string;
   /** The latest moment behind `date`, ISO, which is what the log sorts on */
   at?: string;
@@ -66,7 +66,7 @@ interface ProjectIndex {
 
 /** Current names only, or a renamed repository would be counted twice */
 async function projectRepoNames(): Promise<string[]> {
-  const snapshot = await adminDb().collection("projects").get();
+  const snapshot = await adminDb().collection('projects').get();
   return getCurrentRepositoryNames(
     snapshot.docs.map((doc) => doc.data().repositoryName).filter(Boolean)
   );
@@ -78,10 +78,7 @@ async function buildMembershipIndex(repos: string[]): Promise<MembershipIndex> {
   await Promise.all(
     repos.map(async (repo) => {
       try {
-        const { collaborators, pendingInvitees } = await getRepositoryMembership(
-          GITHUB_ORG,
-          repo
-        );
+        const { collaborators, pendingInvitees } = await getRepositoryMembership(GITHUB_ORG, repo);
         for (const login of [...collaborators, ...pendingInvitees]) {
           const key = login.toLowerCase();
           index.set(key, [...(index.get(key) ?? []), repo]);
@@ -118,10 +115,10 @@ function isOrgRepository(fullName: string): boolean {
 function formatDate(value: string | Date): string {
   // In the club's time zone, like everything else dated here - otherwise a
   // late-evening merge reads as the next day on a UTC server
-  return new Date(value).toLocaleDateString("en-US", { timeZone: CLUB_TIME_ZONE });
+  return new Date(value).toLocaleDateString('en-US', { timeZone: CLUB_TIME_ZONE });
 }
 
-function mergedBetween(mergedAt: string[]): Pick<GemAction, "date" | "at"> {
+function mergedBetween(mergedAt: string[]): Pick<GemAction, 'date' | 'at'> {
   // ISO timestamps compare chronologically as strings
   const inOrder = [...mergedAt].sort();
   const last = inOrder[inOrder.length - 1];
@@ -168,9 +165,9 @@ async function computeFromProfile(
   if (shields > 0) {
     totalGems += shields;
     actions.push({
-      label: `Caught ${shields} Flying Gemshield${shields !== 1 ? "s" : ""}`,
+      label: `Caught ${shields} Flying Gemshield${shields !== 1 ? 's' : ''}`,
       gems: SHIELD_GEM_VALUE,
-      unit: "shield",
+      unit: 'shield',
     });
   }
 
@@ -191,7 +188,7 @@ async function computeFromProfile(
       const eventDate = eventTime(event.start);
       if (eventDate < startDate) continue;
 
-      const gems = eventGemValue(String(event.summary || ""));
+      const gems = eventGemValue(String(event.summary || ''));
       totalGems += gems;
       actions.push({
         label: `Attended '${event.summary}'`,
@@ -202,7 +199,7 @@ async function computeFromProfile(
     }
   }
 
-  const login: string = (profile.gitHubUsername || "").trim();
+  const login: string = (profile.gitHubUsername || '').trim();
   if (login) {
     // Every project repository they have access to - usually one - looked
     // up together. getUserRepositoryActivity never throws: a failure counts 0.
@@ -219,9 +216,9 @@ async function computeFromProfile(
       if (activity.issues > 0) {
         totalGems += activity.issues * GEM_VALUES.issueInOwnProject;
         actions.push({
-          label: `Opened ${activity.issues} issue${activity.issues !== 1 ? "s" : ""} in '${repositoryName}'`,
+          label: `Opened ${activity.issues} issue${activity.issues !== 1 ? 's' : ''} in '${repositoryName}'`,
           gems: GEM_VALUES.issueInOwnProject,
-          unit: "issue",
+          unit: 'issue',
         });
       }
 
@@ -229,9 +226,9 @@ async function computeFromProfile(
       if (merged > 0) {
         totalGems += merged * GEM_VALUES.prIntoOwnProject;
         actions.push({
-          label: `Created ${merged} PR${merged !== 1 ? "s" : ""} merged into '${repositoryName}' (your project)`,
+          label: `Created ${merged} PR${merged !== 1 ? 's' : ''} merged into '${repositoryName}' (your project)`,
           gems: GEM_VALUES.prIntoOwnProject,
-          unit: "PR",
+          unit: 'PR',
           ...mergedBetween(activity.mergedPRDates),
         });
       }
@@ -240,9 +237,9 @@ async function computeFromProfile(
       if (reviewed > 0) {
         totalGems += reviewed * GEM_VALUES.reviewOnTeammatePR;
         actions.push({
-          label: `Reviewed ${reviewed} teammate${reviewed !== 1 ? "s'" : "'s"} PR${reviewed !== 1 ? "s" : ""} in '${repositoryName}'`,
+          label: `Reviewed ${reviewed} teammate${reviewed !== 1 ? "s'" : "'s"} PR${reviewed !== 1 ? 's' : ''} in '${repositoryName}'`,
           gems: GEM_VALUES.reviewOnTeammatePR,
-          unit: "review",
+          unit: 'review',
         });
       }
     });
@@ -277,7 +274,7 @@ async function computeFromProfile(
       for (const [repo, { gems, mergedAt }] of byRepo) {
         const count = mergedAt.length;
         actions.push({
-          label: `Created ${count} PR${count !== 1 ? "s" : ""} merged into '${repo}'`,
+          label: `Created ${count} PR${count !== 1 ? 's' : ''} merged into '${repo}'`,
           gems,
           ...mergedBetween(mergedAt),
         });
@@ -307,13 +304,13 @@ export async function computeGemBreakdown(uid: string): Promise<GemBreakdown> {
   // Neither the repositories nor their membership depend on the profile, so
   // they're read while the profile is on its way
   const [snapshot, membership] = await Promise.all([
-    adminDb().collection("users").doc(uid).get(),
+    adminDb().collection('users').doc(uid).get(),
     projectRepoNames().then(buildMembershipIndex),
   ]);
   if (!snapshot.exists) return { totalGems: 0, actions: [] };
 
   const profile = snapshot.data()!;
-  const login = (profile.gitHubUsername || "").trim();
+  const login = (profile.gitHubUsername || '').trim();
 
   // Only this person's own projects are scored, so only those are read - the
   // leaderboard is the one that needs every repository
@@ -338,8 +335,8 @@ async function computeLeaderboard(): Promise<LeaderboardEntry[]> {
   const [users, repos] = await Promise.all([
     // Only what scoring needs - never emails or anything else private
     adminDb()
-      .collection("users")
-      .select("firstName", "lastName", "gitHubUsername", "eventsAttended", "shieldGems")
+      .collection('users')
+      .select('firstName', 'lastName', 'gitHubUsername', 'eventsAttended', 'shieldGems')
       .get(),
     projectRepoNames(),
   ]);
@@ -352,9 +349,7 @@ async function computeLeaderboard(): Promise<LeaderboardEntry[]> {
 
   // Everyone's outside PRs in a few batched requests, rather than a search
   // per member that the rate limit would mostly refuse
-  const logins = users.docs
-    .map((doc) => (doc.data().gitHubUsername || "").trim())
-    .filter(Boolean);
+  const logins = users.docs.map((doc) => (doc.data().gitHubUsername || '').trim()).filter(Boolean);
   const outside = await fetchOutsidePRs(logins, index.membership, startDate);
 
   const scored: LeaderboardEntry[] = [];
@@ -366,16 +361,16 @@ async function computeLeaderboard(): Promise<LeaderboardEntry[]> {
         const data = doc.data();
         let gems = 0;
         try {
-          const login = (data.gitHubUsername || "").trim().toLowerCase();
+          const login = (data.gitHubUsername || '').trim().toLowerCase();
           gems = (await computeFromProfile(data, index, startDate, outside.get(login))).totalGems;
         } catch (error) {
           console.error(`Error computing gems for ${doc.id}:`, error);
         }
         return {
           uid: doc.id,
-          firstName: data.firstName || "Unknown",
-          lastName: data.lastName || "User",
-          gitHubUsername: (data.gitHubUsername || "").trim(),
+          firstName: data.firstName || 'Unknown',
+          lastName: data.lastName || 'User',
+          gitHubUsername: (data.gitHubUsername || '').trim(),
           gems,
         };
       })
@@ -390,7 +385,7 @@ async function computeLeaderboard(): Promise<LeaderboardEntry[]> {
 }
 
 // In Firestore because serverless memory rarely outlives a few requests
-const LEADERBOARD_CACHE_DOC = "caches/leaderboard";
+const LEADERBOARD_CACHE_DOC = 'caches/leaderboard';
 // Long enough for a rebuild, short enough to recover from a killed one
 const REFRESH_LEASE_MS = 5 * 60_000;
 
@@ -465,7 +460,7 @@ export async function refreshLeaderboardIfStale(): Promise<void> {
   try {
     await writeLeaderboardCache(await computeLeaderboard());
   } catch (error) {
-    console.error("Leaderboard refresh failed:", error);
+    console.error('Leaderboard refresh failed:', error);
     // Hand the lease back rather than make the next visitor sit it out
     await leaderboardDoc().set({ refreshStartedAt: 0 }, { merge: true });
   }
@@ -487,7 +482,7 @@ function today(): string {
 
 /** In a transaction, so repeat clicks can't pass the cap */
 export async function awardShieldGem(uid: string): Promise<ShieldGemResult> {
-  const ref = adminDb().collection("users").doc(uid);
+  const ref = adminDb().collection('users').doc(uid);
   const semester = getSemesterStart().toISOString();
   const day = today();
 
@@ -533,7 +528,7 @@ export interface ShieldGemStatus {
 
 /** Where they stand on shields, for the home page easter egg */
 export async function getShieldGemsToday(uid: string): Promise<ShieldGemStatus> {
-  const snapshot = await adminDb().collection("users").doc(uid).get();
+  const snapshot = await adminDb().collection('users').doc(uid).get();
   const shields = snapshot.data()?.shieldGems;
   const semester = getSemesterStart().toISOString();
 

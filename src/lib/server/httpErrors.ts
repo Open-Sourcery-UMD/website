@@ -1,8 +1,11 @@
-import { NextResponse } from "next/server";
+import { NextResponse } from 'next/server';
 
 /** The message is shown to the user */
 export class HttpError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(
+    public status: number,
+    message: string
+  ) {
     super(message);
   }
 }
@@ -13,9 +16,6 @@ export function errorResponse(error: unknown): NextResponse {
     return NextResponse.json({ error: error.message }, { status: error.status });
   }
 
-  console.error("Unexpected API error:", error);
-  return NextResponse.json(
-    { error: "Something went wrong. Please try again." },
-    { status: 500 }
-  );
+  console.error('Unexpected API error:', error);
+  return NextResponse.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
 }

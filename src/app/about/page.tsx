@@ -34,13 +34,30 @@ function AboutSection({ title, children }: { title: string; children: ReactNode 
 }
 
 const CodeIcon = (
-  <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    className="h-6 w-6"
+    fill="none"
+    viewBox="0 0 24 24"
+    stroke="currentColor"
+  >
+    <path
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth={2}
+      d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"
+    />
   </svg>
 );
 
 const TeamIcon = (
-  <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    className="h-6 w-6"
+    fill="none"
+    viewBox="0 0 24 24"
+    stroke="currentColor"
+  >
     <path
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -55,12 +72,14 @@ export default function AboutPage() {
     <PageContainer>
       <SectionContainer>
         <p className="eyebrow mb-3">About</p>
-        <h1 className="mb-4 text-4xl font-semibold text-blue-600 md:text-6xl">About Open Sourcery</h1>
+        <h1 className="mb-4 text-4xl font-semibold text-blue-600 md:text-6xl">
+          About Open Sourcery
+        </h1>
         <p className="mb-8 text-lg text-black">
           Open Sourcery is the University of Maryland&apos;s premier student organization dedicated
-          to collaborative and open-source software development. We bring together driven
-          students, from seasoned engineers to those just beginning their technical journey, to
-          build real-world software, contribute to meaningful open-source initiatives, and develop
+          to collaborative and open-source software development. We bring together driven students,
+          from seasoned engineers to those just beginning their technical journey, to build
+          real-world software, contribute to meaningful open-source initiatives, and develop
           industry-ready skills through structured and hands-on experience.
         </p>
 

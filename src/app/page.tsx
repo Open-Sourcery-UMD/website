@@ -96,63 +96,56 @@ const Home = () => {
   return (
     <PageContainer>
       <div className="pointer-events-none fixed -left-[12%] top-1/2 -z-10 hidden -translate-y-1/2 opacity-[0.05] invert md:block">
-        <Image
-          src="/open_sourcery_mono.png"
-          alt=""
-          aria-hidden
-          width={780}
-          height={780}
-          priority
-        />
+        <Image src="/open_sourcery_mono.png" alt="" aria-hidden width={780} height={780} priority />
       </div>
 
       <SectionContainer className="relative pt-0 sm:pt-2 lg:pt-6">
         <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
           {/* min-w-0 keeps the headline from widening its column */}
           <div className="min-w-0">
-        <span className="eyebrow animate-rise select-none">Open source at Maryland</span>
+            <span className="eyebrow animate-rise select-none">Open source at Maryland</span>
 
-        {/* Not selectable: dragging across it while catching shields shouldn't
+            {/* Not selectable: dragging across it while catching shields shouldn't
             start a text selection */}
-        <h1 className="mt-7 select-none text-graphite text-[2.75rem] leading-[1.02] sm:text-7xl lg:text-8xl font-semibold animate-rise animation-delay-200">
-          <span className="block text-black text-2xl sm:text-4xl lg:text-5xl font-normal tracking-tight mb-3">
-            We are
-          </span>
-          {/* A full-width copy holds the space, so typing doesn't move the crest */}
-          <span
-            ref={wordmarkRef}
-            className="relative inline-block whitespace-normal sm:whitespace-nowrap"
-          >
-            <span aria-hidden className="invisible">
-              {fullText}
-            </span>
-            <span className="absolute inset-0">
-              <span className="text-spell-gradient">{displayText}</span>
-              <span
-                aria-hidden
-                className={`${showCursor ? 'opacity-100' : 'opacity-0'} text-azure font-light transition-opacity duration-100`}
-              >
-                |
+            <h1 className="mt-7 select-none text-graphite text-[2.75rem] leading-[1.02] sm:text-7xl lg:text-8xl font-semibold animate-rise animation-delay-200">
+              <span className="block text-black text-2xl sm:text-4xl lg:text-5xl font-normal tracking-tight mb-3">
+                We are
               </span>
-            </span>
-          </span>
-        </h1>
+              {/* A full-width copy holds the space, so typing doesn't move the crest */}
+              <span
+                ref={wordmarkRef}
+                className="relative inline-block whitespace-normal sm:whitespace-nowrap"
+              >
+                <span aria-hidden className="invisible">
+                  {fullText}
+                </span>
+                <span className="absolute inset-0">
+                  <span className="text-spell-gradient">{displayText}</span>
+                  <span
+                    aria-hidden
+                    className={`${showCursor ? 'opacity-100' : 'opacity-0'} text-azure font-light transition-opacity duration-100`}
+                  >
+                    |
+                  </span>
+                </span>
+              </span>
+            </h1>
 
-        <div className="mt-10 max-w-2xl animate-rise animation-delay-400">
-          <p className="text-lg sm:text-xl leading-relaxed text-black select-none">
-            Open Sourcery is a group of developers at the{' '}
-            <Link
-              href={umdLink}
-              target="_blank"
-              className="text-graphite border-b border-graphite/25 hover:border-azure hover:text-azure transition-colors duration-300"
-            >
-              University of Maryland, College Park
-            </Link>{' '}
-            who build open-source software applications and connect over our shared
-            love for creating.
-          </p>
-          <ExploreLink href={ourProjectsLink} />
-        </div>
+            <div className="mt-10 max-w-2xl animate-rise animation-delay-400">
+              <p className="text-lg sm:text-xl leading-relaxed text-black select-none">
+                Open Sourcery is a group of developers at the{' '}
+                <Link
+                  href={umdLink}
+                  target="_blank"
+                  className="text-graphite border-b border-graphite/25 hover:border-azure hover:text-azure transition-colors duration-300"
+                >
+                  University of Maryland, College Park
+                </Link>{' '}
+                who build open-source software applications and connect over our shared love for
+                creating.
+              </p>
+              <ExploreLink href={ourProjectsLink} />
+            </div>
           </div>
 
           {/* The crest, floating beside the wordmark */}

@@ -31,7 +31,10 @@ const ARTWORK: Record<ShieldColor, string> = {
 
 // Twinkles around a flying shield: none on the black one, a couple on the
 // blue one, a full halo on the green one
-const MINI_SPARKLES: Record<ShieldColor, { top: string; left: string; size: number; delay: string }[]> = {
+const MINI_SPARKLES: Record<
+  ShieldColor,
+  { top: string; left: string; size: number; delay: string }[]
+> = {
   blue: [
     { top: '-8%', left: '78%', size: 9, delay: '0s' },
     { top: '68%', left: '-6%', size: 7, delay: '0.7s' },
@@ -119,7 +122,8 @@ function preloadSounds() {
 
   const Context =
     typeof window !== 'undefined'
-      ? window.AudioContext ?? (window as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+      ? (window.AudioContext ??
+        (window as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext)
       : undefined;
 
   if (!Context) {
@@ -213,7 +217,7 @@ function flightKeyframes(
       const t = i / steps;
       const step = 1 / steps;
       const dy = heightAt(Math.min(1, t + step)) - heightAt(Math.max(0, t - step));
-      const dx = (span * (Math.min(1, t + step) - Math.max(0, t - step))) * flip;
+      const dx = span * (Math.min(1, t + step) - Math.max(0, t - step)) * flip;
       // Its nose follows the path, eased off so it never looks like a dart
       const bank = (Math.atan2(dy, Math.abs(dx)) * 180) / Math.PI;
       frames.push(at(t, heightAt(t), Math.max(-32, Math.min(32, bank * 0.8)) * flip, scaleAt?.(t)));
@@ -259,7 +263,12 @@ function catchKeyframes(color: ShieldColor): { frames: Keyframe[]; duration: num
     return {
       frames: [
         { offset: 0, transform: 'scale(1) rotate(0deg)', opacity: 1, filter: 'brightness(1)' },
-        { offset: 0.25, transform: 'scale(1.6) rotate(-12deg)', opacity: 1, filter: 'brightness(2.4)' },
+        {
+          offset: 0.25,
+          transform: 'scale(1.6) rotate(-12deg)',
+          opacity: 1,
+          filter: 'brightness(2.4)',
+        },
         { offset: 1, transform: 'scale(2.6) rotate(14deg)', opacity: 0, filter: 'brightness(1)' },
       ],
       duration: 520,
@@ -551,7 +560,11 @@ export default function HeroShield() {
           draggable={false}
           disabled={Boolean(flight) || frozen}
           className={`relative block w-full select-none transition-[filter,opacity] duration-500 ${
-            frozen ? 'cursor-default opacity-50 grayscale' : flight ? 'cursor-default' : 'cursor-pointer'
+            frozen
+              ? 'cursor-default opacity-50 grayscale'
+              : flight
+                ? 'cursor-default'
+                : 'cursor-pointer'
           }`}
         >
           <Image
@@ -567,7 +580,10 @@ export default function HeroShield() {
 
         {/* Motes drift out of the base of the crest */}
         {!frozen && (
-          <div className="pointer-events-none select-none absolute inset-x-0 bottom-6 h-48" aria-hidden>
+          <div
+            className="pointer-events-none select-none absolute inset-x-0 bottom-6 h-48"
+            aria-hidden
+          >
             {SPARKLES.map((sparkle, index) => (
               <span
                 key={index}
@@ -594,126 +610,121 @@ export default function HeroShield() {
       {mounted &&
         createPortal(
           <>
-      {flight && (
-        <div
-          ref={miniRef}
-          onPointerDown={catchShield}
-          onDragStart={(event) => event.preventDefault()}
-          draggable={false}
-          aria-hidden
-          className="fixed left-0 top-0 z-50 cursor-pointer select-none [touch-action:manipulation]"
-          style={
-            flight.caught
-              ? { transform: `translate3d(${flight.caught.x}px, ${flight.caught.y}px, 0)` }
-              : undefined
-          }
-        >
-          <div className="relative" style={{ width: MINI_SIZE, height: MINI_SIZE }}>
-            {/* A forgiving hit area: clicks just off the shield still catch it */}
-            <span
-              aria-hidden
-              className="absolute"
-              style={{ inset: -MINI_HIT_PADDING }}
-            />
-
-            {/* The burst, behind the shield and outliving it */}
-            {flight.caught && flight.color !== 'black' && (
-              <span
+            {flight && (
+              <div
+                ref={miniRef}
+                onPointerDown={catchShield}
+                onDragStart={(event) => event.preventDefault()}
+                draggable={false}
                 aria-hidden
-                className="animate-pop-ring absolute inset-0 rounded-full border-4"
-                style={{ borderColor: flight.color === 'green' ? '#7fe0b0' : '#8fd0ff' }}
-              />
-            )}
-
-            {flight.caught && flight.color === 'green' && (
-              <span
-                aria-hidden
-                className="animate-plus-one absolute inset-x-0 top-0 text-center font-display text-3xl font-bold text-[#2fbb8f] drop-shadow-[0_2px_6px_rgba(255,255,255,0.9)]"
-              >
-                +1
-              </span>
-            )}
-
-            {flight.caught && flight.color === 'black' && (
-              <>
-                <span
-                  aria-hidden
-                  className="animate-boom-flash absolute inset-[-20%] rounded-full"
-                  style={{
-                    background:
-                      'radial-gradient(circle, rgba(255,241,200,0.95) 0%, rgba(255,166,64,0.75) 40%, rgba(31,32,51,0) 70%)',
-                  }}
-                />
-                {SHARDS.map((angle) => (
-                  <span
-                    key={angle}
-                    aria-hidden
-                    className="animate-boom-shard absolute left-1/2 top-1/2 h-2 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-graphite"
-                    style={
-                      {
-                        '--angle': `${angle}deg`,
-                        '--distance': `${MINI_SIZE * (0.7 + (angle % 90) / 240)}px`,
-                      } as CSSProperties
-                    }
-                  />
-                ))}
-              </>
-            )}
-
-            {/* The shield itself, which the pop animation acts on */}
-            <div ref={shieldRef} className="absolute inset-0">
-
-            {/* The ribbon, streaming from whichever side it came from */}
-            <span
-              aria-hidden
-              className="animate-ribbon absolute top-1/2 rounded-full blur-[6px]"
-              style={{
-                width: MINI_SIZE * RIBBON[flight.color].length,
-                height: MINI_SIZE * RIBBON[flight.color].thickness,
-                [flight.leftToRight ? 'right' : 'left']: MINI_SIZE * 0.45,
-                background: `linear-gradient(to ${flight.leftToRight ? 'left' : 'right'}, ${
-                  RIBBON[flight.color].tint
-                } 0%, ${RIBBON[flight.color].tint} 12%, transparent 100%)`,
-              }}
-            />
-            {flight.color === 'green' && (
-              <span className="absolute inset-[-30%] rounded-full bg-[#7fe0b0]/40 blur-xl" />
-            )}
-            <Image
-              src={ARTWORK[flight.color]}
-              alt=""
-              width={MINI_SIZE}
-              height={MINI_SIZE}
-              draggable={false}
-              className="relative drop-shadow-[0_8px_20px_rgba(31,32,51,0.3)]"
-            />
-            {MINI_SPARKLES[flight.color].map((sparkle, index) => (
-              <span
-                key={index}
-                className={`star animate-twinkle absolute bg-gradient-to-br ${SPARKLE_COLOR[flight.color]}`}
+                className="fixed left-0 top-0 z-50 cursor-pointer select-none [touch-action:manipulation]"
                 style={
-                  {
-                    top: sparkle.top,
-                    left: sparkle.left,
-                    width: sparkle.size,
-                    height: sparkle.size,
-                    '--delay': sparkle.delay,
-                  } as CSSProperties
+                  flight.caught
+                    ? { transform: `translate3d(${flight.caught.x}px, ${flight.caught.y}px, 0)` }
+                    : undefined
                 }
+              >
+                <div className="relative" style={{ width: MINI_SIZE, height: MINI_SIZE }}>
+                  {/* A forgiving hit area: clicks just off the shield still catch it */}
+                  <span aria-hidden className="absolute" style={{ inset: -MINI_HIT_PADDING }} />
+
+                  {/* The burst, behind the shield and outliving it */}
+                  {flight.caught && flight.color !== 'black' && (
+                    <span
+                      aria-hidden
+                      className="animate-pop-ring absolute inset-0 rounded-full border-4"
+                      style={{ borderColor: flight.color === 'green' ? '#7fe0b0' : '#8fd0ff' }}
+                    />
+                  )}
+
+                  {flight.caught && flight.color === 'green' && (
+                    <span
+                      aria-hidden
+                      className="animate-plus-one absolute inset-x-0 top-0 text-center font-display text-3xl font-bold text-[#2fbb8f] drop-shadow-[0_2px_6px_rgba(255,255,255,0.9)]"
+                    >
+                      +1
+                    </span>
+                  )}
+
+                  {flight.caught && flight.color === 'black' && (
+                    <>
+                      <span
+                        aria-hidden
+                        className="animate-boom-flash absolute inset-[-20%] rounded-full"
+                        style={{
+                          background:
+                            'radial-gradient(circle, rgba(255,241,200,0.95) 0%, rgba(255,166,64,0.75) 40%, rgba(31,32,51,0) 70%)',
+                        }}
+                      />
+                      {SHARDS.map((angle) => (
+                        <span
+                          key={angle}
+                          aria-hidden
+                          className="animate-boom-shard absolute left-1/2 top-1/2 h-2 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-graphite"
+                          style={
+                            {
+                              '--angle': `${angle}deg`,
+                              '--distance': `${MINI_SIZE * (0.7 + (angle % 90) / 240)}px`,
+                            } as CSSProperties
+                          }
+                        />
+                      ))}
+                    </>
+                  )}
+
+                  {/* The shield itself, which the pop animation acts on */}
+                  <div ref={shieldRef} className="absolute inset-0">
+                    {/* The ribbon, streaming from whichever side it came from */}
+                    <span
+                      aria-hidden
+                      className="animate-ribbon absolute top-1/2 rounded-full blur-[6px]"
+                      style={{
+                        width: MINI_SIZE * RIBBON[flight.color].length,
+                        height: MINI_SIZE * RIBBON[flight.color].thickness,
+                        [flight.leftToRight ? 'right' : 'left']: MINI_SIZE * 0.45,
+                        background: `linear-gradient(to ${flight.leftToRight ? 'left' : 'right'}, ${
+                          RIBBON[flight.color].tint
+                        } 0%, ${RIBBON[flight.color].tint} 12%, transparent 100%)`,
+                      }}
+                    />
+                    {flight.color === 'green' && (
+                      <span className="absolute inset-[-30%] rounded-full bg-[#7fe0b0]/40 blur-xl" />
+                    )}
+                    <Image
+                      src={ARTWORK[flight.color]}
+                      alt=""
+                      width={MINI_SIZE}
+                      height={MINI_SIZE}
+                      draggable={false}
+                      className="relative drop-shadow-[0_8px_20px_rgba(31,32,51,0.3)]"
+                    />
+                    {MINI_SPARKLES[flight.color].map((sparkle, index) => (
+                      <span
+                        key={index}
+                        className={`star animate-twinkle absolute bg-gradient-to-br ${SPARKLE_COLOR[flight.color]}`}
+                        style={
+                          {
+                            top: sparkle.top,
+                            left: sparkle.left,
+                            width: sparkle.size,
+                            height: sparkle.size,
+                            '--delay': sparkle.delay,
+                          } as CSSProperties
+                        }
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+            {gemPopup && (
+              <GemPopup
+                key={gemPopup.id}
+                earnedToday={gemPopup.earnedToday}
+                capReached={gemPopup.capReached}
+                onDone={() => setGemPopup(null)}
               />
-            ))}
-            </div>
-          </div>
-        </div>
-      )}
-      {gemPopup && (
-        <GemPopup
-          key={gemPopup.id}
-          earnedToday={gemPopup.earnedToday}
-          capReached={gemPopup.capReached}
-          onDone={() => setGemPopup(null)}
-        />
-      )}
+            )}
           </>,
           document.body
         )}

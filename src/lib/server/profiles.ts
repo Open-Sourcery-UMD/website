@@ -1,19 +1,13 @@
 /** The Admin SDK bypasses the rules, so these functions decide who sees what */
-import { DocumentData } from "firebase-admin/firestore";
-import { adminDb } from "./firebaseAdmin";
-import { HttpError } from "./httpErrors";
-import { getRepositoryMembership } from "@/lib/githubApi";
+import { DocumentData } from 'firebase-admin/firestore';
+import { adminDb } from './firebaseAdmin';
+import { HttpError } from './httpErrors';
+import { getRepositoryMembership } from '@/lib/githubApi';
 
-const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || "Open-Sourcery-UMD";
+const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || 'Open-Sourcery-UMD';
 
 // The fields a roster or lead panel shows. Nothing else leaves the server.
-const CONTACT_FIELDS = [
-  "firstName",
-  "lastName",
-  "email",
-  "gitHubUsername",
-  "discordUsername",
-];
+const CONTACT_FIELDS = ['firstName', 'lastName', 'email', 'gitHubUsername', 'discordUsername'];
 
 export interface LeadProfile {
   uid: string;
@@ -42,7 +36,7 @@ function normalizeLogin(login: string): string {
 }
 
 export async function getProjectLeads(): Promise<Record<string, LeadProfile>> {
-  const projects = await adminDb().collection("projects").get();
+  const projects = await adminDb().collection('projects').get();
 
   const leadUids = Array.from(
     new Set(projects.docs.map((doc) => doc.data().pointOfContact).filter(Boolean))
@@ -50,7 +44,7 @@ export async function getProjectLeads(): Promise<Record<string, LeadProfile>> {
   if (leadUids.length === 0) return {};
 
   const snapshots = await adminDb().getAll(
-    ...leadUids.map((uid) => adminDb().collection("users").doc(uid)),
+    ...leadUids.map((uid) => adminDb().collection('users').doc(uid)),
     { fieldMask: CONTACT_FIELDS }
   );
 
@@ -58,15 +52,15 @@ export async function getProjectLeads(): Promise<Record<string, LeadProfile>> {
   for (const snapshot of snapshots) {
     if (!snapshot.exists) continue;
     const data = snapshot.data()!;
-    const name = [data.firstName, data.lastName].filter(Boolean).join(" ");
+    const name = [data.firstName, data.lastName].filter(Boolean).join(' ');
     if (!name) continue;
 
     leadsByUid.set(snapshot.id, {
       uid: snapshot.id,
       name,
-      email: data.email || "",
-      gitHubUsername: data.gitHubUsername || "",
-      discordUsername: data.discordUsername || "",
+      email: data.email || '',
+      gitHubUsername: data.gitHubUsername || '',
+      discordUsername: data.discordUsername || '',
     });
   }
 
@@ -79,30 +73,30 @@ export async function getProjectLeads(): Promise<Record<string, LeadProfile>> {
 }
 
 /** Members only: it includes teammates' contact details */
-export async function getProjectTeam(
-  callerUid: string,
-  projectId: unknown
-): Promise<TeamMember[]> {
-  if (typeof projectId !== "string" || !projectId) {
-    throw new HttpError(400, "projectId is required");
+export async function getProjectTeam(callerUid: string, projectId: unknown): Promise<TeamMember[]> {
+  if (typeof projectId !== 'string' || !projectId) {
+    throw new HttpError(400, 'projectId is required');
   }
 
-  const projectSnapshot = await adminDb().collection("projects").doc(projectId).get();
+  const projectSnapshot = await adminDb().collection('projects').doc(projectId).get();
   if (!projectSnapshot.exists) {
-    throw new HttpError(404, "Project not found");
+    throw new HttpError(404, 'Project not found');
   }
   const project = projectSnapshot.data()!;
 
   const [members, users] = await Promise.all([
     getRepositoryMembership(GITHUB_ORG, project.repositoryName),
-    adminDb().collection("users").select(...CONTACT_FIELDS).get(),
+    adminDb()
+      .collection('users')
+      .select(...CONTACT_FIELDS)
+      .get(),
   ]);
 
   // gitHubUsername is stored as typed; GitHub reports canonical casing
   const accountsByLogin = new Map<string, { uid: string; data: DocumentData }>();
-  let callerLogin = "";
+  let callerLogin = '';
   for (const doc of users.docs) {
-    const login = normalizeLogin(doc.data().gitHubUsername || "");
+    const login = normalizeLogin(doc.data().gitHubUsername || '');
     if (doc.id === callerUid) callerLogin = login;
     if (login && !accountsByLogin.has(login)) {
       accountsByLogin.set(login, { uid: doc.id, data: doc.data() });
@@ -134,9 +128,9 @@ export async function getProjectTeam(
       return {
         uid: `github:${login}`,
         firstName: login,
-        lastName: "",
-        email: "",
-        discordUsername: "",
+        lastName: '',
+        email: '',
+        discordUsername: '',
         gitHubUsername: login,
         isLead: false,
         pending,
@@ -146,10 +140,10 @@ export async function getProjectTeam(
 
     return {
       uid: account.uid,
-      firstName: account.data.firstName || "",
-      lastName: account.data.lastName || "",
-      email: account.data.email || "",
-      discordUsername: account.data.discordUsername || "",
+      firstName: account.data.firstName || '',
+      lastName: account.data.lastName || '',
+      email: account.data.email || '',
+      discordUsername: account.data.discordUsername || '',
       gitHubUsername: account.data.gitHubUsername || login,
       isLead: Boolean(project.pointOfContact) && account.uid === project.pointOfContact,
       pending,

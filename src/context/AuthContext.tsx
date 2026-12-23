@@ -1,17 +1,10 @@
-"use client";
+'use client';
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-  ReactNode,
-} from "react";
-import { onAuthStateChanged, signOut, User as FirebaseUser } from "firebase/auth";
-import { auth } from "@firebaseConfig";
-import { getUserProfile } from "@lib/userService";
-import { User } from "@/types/users";
+import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
+import { onAuthStateChanged, signOut, User as FirebaseUser } from 'firebase/auth';
+import { auth } from '@firebaseConfig';
+import { getUserProfile } from '@lib/userService';
+import { User } from '@/types/users';
 
 type AuthContextType = {
   firebaseUser: FirebaseUser | null;
@@ -64,7 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setProfileMissing(!userProfile);
         }
       } catch (err) {
-        console.error("Auth error:", err);
+        console.error('Auth error:', err);
       } finally {
         if (isMounted) {
           setLoading(false);
@@ -81,17 +74,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setEmailVerified(currentUser.emailVerified);
           setFirebaseUser(currentUser);
         } catch (err) {
-          console.error("Error refreshing user verification status:", err);
+          console.error('Error refreshing user verification status:', err);
         }
       }
     };
 
-    window.addEventListener("focus", handleWindowFocus);
+    window.addEventListener('focus', handleWindowFocus);
 
     return () => {
       isMounted = false;
       unsubscribe();
-      window.removeEventListener("focus", handleWindowFocus);
+      window.removeEventListener('focus', handleWindowFocus);
     };
   }, []);
 
@@ -139,7 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) {
-    throw new Error("useAuth must be used within an AuthProvider");
+    throw new Error('useAuth must be used within an AuthProvider');
   }
   return ctx;
 }

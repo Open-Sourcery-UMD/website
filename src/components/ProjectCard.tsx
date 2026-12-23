@@ -7,7 +7,7 @@ import { getProjectTheme } from '@/lib/technologyTheme';
 import { FaDiscord, FaEnvelope, FaGithub } from 'react-icons/fa';
 import { HiOutlineCog } from 'react-icons/hi';
 
-const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || "Open-Sourcery-UMD";
+const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || 'Open-Sourcery-UMD';
 
 /** "unavailable" means membership couldn't be verified; "invited" is to another project */
 export type CardMembership =
@@ -72,8 +72,7 @@ export const ProjectCard = ({
   // the standing helper recognises them instead of inferring from a date
   const standing = getClassStanding(data.year);
   const hasGraduationYear = standing !== null;
-  const isYearMatch =
-    hasGraduationYear && standing >= minYear && standing <= maxYear;
+  const isYearMatch = hasGraduationYear && standing >= minYear && standing <= maxYear;
 
   // A visitor has no profile to compare against, so the fit markers go
   // neutral rather than marking every requirement as unmet
@@ -82,10 +81,7 @@ export const ProjectCard = ({
   const spotsRemaining = project.maxTeamSize - project.currentTeamSize;
   const isMember = membership === 'this';
   const isFullOrDisabled =
-    spotsRemaining <= 0 ||
-    !isYearMatch ||
-    membership !== 'none' ||
-    joinLocked;
+    spotsRemaining <= 0 || !isYearMatch || membership !== 'none' || joinLocked;
 
   const otherTechnologies = project.technologiesUsed.filter(
     (t) => !project.technologiesRequired.includes(t)
@@ -112,22 +108,22 @@ export const ProjectCard = ({
         : membership === 'invited'
           ? 'Respond to your invite first'
           : membership === 'proposal'
-          ? 'Proposal pending'
-          : membership === 'checking'
-            ? 'Checking...'
-            : membership === 'unavailable'
-              ? 'Unavailable'
-              : spotsRemaining <= 0
-                ? 'Full'
-                : membership === 'signed-out'
-                  ? 'Sign in to join'
-                  : membership === 'unverified'
-                    ? 'Verify your email to join'
-                    : !hasGraduationYear
-                      ? 'Set your graduation year'
-                      : !isYearMatch
-                        ? 'Out of year range'
-                        : `Join '${project.projectName}'`;
+            ? 'Proposal pending'
+            : membership === 'checking'
+              ? 'Checking...'
+              : membership === 'unavailable'
+                ? 'Unavailable'
+                : spotsRemaining <= 0
+                  ? 'Full'
+                  : membership === 'signed-out'
+                    ? 'Sign in to join'
+                    : membership === 'unverified'
+                      ? 'Verify your email to join'
+                      : !hasGraduationYear
+                        ? 'Set your graduation year'
+                        : !isYearMatch
+                          ? 'Out of year range'
+                          : `Join '${project.projectName}'`;
 
   // What's in the way is something they can go and sort out, so the button
   // takes them there. Not on a full project, where it wouldn't get them in.
@@ -199,9 +195,7 @@ export const ProjectCard = ({
           </div>
         </a>
       </div>
-      <h2 className="text-2xl font-semibold text-graphite mb-2">
-        {project.projectName}
-      </h2>
+      <h2 className="text-2xl font-semibold text-graphite mb-2">{project.projectName}</h2>
 
       {theme.technology && (
         <span
@@ -216,49 +210,43 @@ export const ProjectCard = ({
         </span>
       )}
 
-      <p className="text-graphite-soft mb-6">
-        {project.description}
-      </p>
+      <p className="text-graphite-soft mb-6">{project.description}</p>
 
       {/* Required Technologies */}
       <div className="mb-6">
-        <h3 className="text-graphite font-semibold mb-2">
-          Required Technologies
-        </h3>
+        <h3 className="text-graphite font-semibold mb-2">Required Technologies</h3>
         <div className="grid grid-cols-2 gap-2">
           {project.technologiesRequired.length > 0
             ? project.technologiesRequired.map((tech) => {
-              const has = data.technologies.includes(tech);
-              return (
-                <div key={tech} className="flex items-center gap-2 text-graphite">
-                  {showFit ? (
-                    <span className={has ? 'text-green-700' : 'text-red-600'}>
-                      {has ? '✔' : '✖'}
-                    </span>
-                  ) : (
-                    <span className="text-graphite-mute">&bull;</span>
-                  )}
-                  {tech}
-                </div>
-              );
-            })
-          : "N/A"
-          }
+                const has = data.technologies.includes(tech);
+                return (
+                  <div key={tech} className="flex items-center gap-2 text-graphite">
+                    {showFit ? (
+                      <span className={has ? 'text-green-700' : 'text-red-600'}>
+                        {has ? '✔' : '✖'}
+                      </span>
+                    ) : (
+                      <span className="text-graphite-mute">&bull;</span>
+                    )}
+                    {tech}
+                  </div>
+                );
+              })
+            : 'N/A'}
         </div>
       </div>
 
       {/* Other Technologies */}
-      {otherTechnologies.length > 0 &&
+      {otherTechnologies.length > 0 && (
         <div className="mb-6">
-          <h3 className="text-graphite font-semibold mb-2">
-            Other Technologies
-          </h3>
+          <h3 className="text-graphite font-semibold mb-2">Other Technologies</h3>
           <div className="grid grid-cols-2 gap-2 text-graphite-soft">
             {otherTechnologies.map((tech) => (
-                <div key={tech}>{tech}</div>
-              ))}
+              <div key={tech}>{tech}</div>
+            ))}
           </div>
-        </div>}
+        </div>
+      )}
 
       {/* Topics */}
       <div className="flex flex-wrap gap-2 mb-4">
@@ -269,9 +257,7 @@ export const ProjectCard = ({
             <span
               key={topic}
               className={`px-3 py-1 rounded-full text-sm ${
-                preferred
-                  ? 'y2k-button text-white'
-                  : 'bg-graphite/[0.06] text-graphite'
+                preferred ? 'y2k-button text-white' : 'bg-graphite/[0.06] text-graphite'
               }`}
             >
               {topic}
@@ -288,16 +274,15 @@ export const ProjectCard = ({
           </span>
         )}
         Year Range:
-        <span className="font-medium">
-         {formatYearRange(minYear, maxYear)}
-        </span>
+        <span className="font-medium">{formatYearRange(minYear, maxYear)}</span>
       </div>
 
       {/* Team Size */}
       <div className="text-graphite-soft mb-4">
         Team Size: {project.maxTeamSize}{' '}
         <span className="text-graphite-soft">
-          ({Math.max(spotsRemaining, 0)} spot{spotsRemaining !== 1 ? 's' : ''} remaining{spotsRemaining <= 0 && ' - FULL'})
+          ({Math.max(spotsRemaining, 0)} spot{spotsRemaining !== 1 ? 's' : ''} remaining
+          {spotsRemaining <= 0 && ' - FULL'})
         </span>
       </div>
 
@@ -356,7 +341,10 @@ export const ProjectCard = ({
       )}
 
       {error && (
-        <p role="alert" className="mt-auto mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p
+          role="alert"
+          className="mt-auto mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+        >
           {error}
         </p>
       )}
@@ -378,18 +366,18 @@ export const ProjectCard = ({
           {buttonLabel}
         </Link>
       ) : (
-      /* Join Button */
-      <button
-        disabled={isFullOrDisabled || joining}
-        onClick={() => onJoin?.(project)}
-        className={`${error ? '' : 'mt-auto'} w-full py-3 rounded font-semibold transition ${
-          !isFullOrDisabled && !joining
-            ? 'y2k-button text-white hover:opacity-90 cursor-pointer'
-            : 'bg-graphite/[0.07] text-graphite-mute cursor-not-allowed'
-        }`}
-      >
-        {buttonLabel}
-      </button>
+        /* Join Button */
+        <button
+          disabled={isFullOrDisabled || joining}
+          onClick={() => onJoin?.(project)}
+          className={`${error ? '' : 'mt-auto'} w-full py-3 rounded font-semibold transition ${
+            !isFullOrDisabled && !joining
+              ? 'y2k-button text-white hover:opacity-90 cursor-pointer'
+              : 'bg-graphite/[0.07] text-graphite-mute cursor-not-allowed'
+          }`}
+        >
+          {buttonLabel}
+        </button>
       )}
     </div>
   );

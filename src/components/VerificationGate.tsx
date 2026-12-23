@@ -102,13 +102,16 @@ function VerifyEmailCard({ firebaseUser }: { firebaseUser: FirebaseUser }) {
         <div className="flex justify-center mb-6">
           <div className="text-5xl">✉️</div>
         </div>
-        <h2 className="text-2xl font-bold text-black text-center mb-3">Email Verification Required</h2>
+        <h2 className="text-2xl font-bold text-black text-center mb-3">
+          Email Verification Required
+        </h2>
         <p className="text-gray-600 text-center mb-6">
           Please verify your email address to access this feature.
         </p>
         <p className="text-sm text-gray-500 text-center mb-6">
-          We sent a verification link to <strong className="text-gray-700">{firebaseUser.email}</strong>.
-          Click the link in your email to verify your account. If you cannot locate the email, please check your spam.
+          We sent a verification link to{' '}
+          <strong className="text-gray-700">{firebaseUser.email}</strong>. Click the link in your
+          email to verify your account. If you cannot locate the email, please check your spam.
         </p>
 
         {message && (

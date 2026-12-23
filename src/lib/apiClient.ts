@@ -3,10 +3,7 @@
 import { auth } from '@/firebaseConfig';
 
 /** Waits for the session to be restored, or early calls would go out anonymously */
-export async function authorizedFetch(
-  input: string,
-  init: RequestInit = {}
-): Promise<Response> {
+export async function authorizedFetch(input: string, init: RequestInit = {}): Promise<Response> {
   await auth.authStateReady();
 
   const headers = new Headers(init.headers);

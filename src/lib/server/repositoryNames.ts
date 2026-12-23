@@ -1,15 +1,18 @@
 /** Imports are relative because tsx runs this too */
-import { adminDb } from "./firebaseAdmin";
-import { resolveRepositoryNames } from "../githubApi";
+import { adminDb } from './firebaseAdmin';
+import { resolveRepositoryNames } from '../githubApi';
 
 /** Returns old name -> new name. Proposals are skipped: their repository doesn't exist yet. */
 export async function followRepositoryRenames(
   options: { dryRun?: boolean } = {}
 ): Promise<Map<string, string>> {
-  const snapshot = await adminDb().collection("projects").get();
+  const snapshot = await adminDb().collection('projects').get();
   const projects = snapshot.docs
-    .map((doc) => ({ ref: doc.ref, ...(doc.data() as { repositoryName?: string; status?: string }) }))
-    .filter((project) => project.repositoryName && project.status !== "PROPOSED");
+    .map((doc) => ({
+      ref: doc.ref,
+      ...(doc.data() as { repositoryName?: string; status?: string }),
+    }))
+    .filter((project) => project.repositoryName && project.status !== 'PROPOSED');
 
   const current = await resolveRepositoryNames(projects.map((project) => project.repositoryName!));
 

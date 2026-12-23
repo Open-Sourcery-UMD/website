@@ -81,9 +81,7 @@ function rgbToHex(r: number, g: number, b: number): string {
 function relativeLuminance(hex: string): number {
   const [r, g, b] = hexToRgb(hex).map((channel) => {
     const proportion = channel / 255;
-    return proportion <= 0.03928
-      ? proportion / 12.92
-      : ((proportion + 0.055) / 1.055) ** 2.4;
+    return proportion <= 0.03928 ? proportion / 12.92 : ((proportion + 0.055) / 1.055) ** 2.4;
   });
 
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;

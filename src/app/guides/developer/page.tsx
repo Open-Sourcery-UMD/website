@@ -24,10 +24,10 @@ export default function DeveloperGuidePage() {
       title="Developer Guide"
       intro={
         <>
-          As a Developer at Open Sourcery, you&apos;ll take part in a project team to build real software,
-          contribute to open-source work, and grow your skills alongside other UMD students. This
-          guide covers everything from joining your first project to how your team tracks and
-          communicates work.
+          As a Developer at Open Sourcery, you&apos;ll take part in a project team to build real
+          software, contribute to open-source work, and grow your skills alongside other UMD
+          students. This guide covers everything from joining your first project to how your team
+          tracks and communicates work.
         </>
       }
       sections={DEVELOPER_GUIDE_SECTIONS}
@@ -42,7 +42,7 @@ export default function DeveloperGuidePage() {
         <Steps
           steps={[
             {
-              title: "Register on this website.",
+              title: 'Register on this website.',
               body: "We'll send you an invite to the Open Sourcery GitHub organization.",
             },
             {
@@ -109,8 +109,8 @@ export default function DeveloperGuidePage() {
         </GuideTopic>
         <GuideTopic title="Hack Sessions">
           <p>
-            Hack sessions run regularly and give your team dedicated time to work on your
-            project together, a great chance to unblock each other and ship features.
+            Hack sessions run regularly and give your team dedicated time to work on your project
+            together, a great chance to unblock each other and ship features.
           </p>
         </GuideTopic>
       </GuideSection>

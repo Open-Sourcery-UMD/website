@@ -1,31 +1,31 @@
-"use client";
+'use client';
 
-import Link from "next/link";
-import { GoArrowUpRight } from "react-icons/go";
-import { useEvents } from "@/context/EventContext";
-import { useState } from "react";
+import Link from 'next/link';
+import { GoArrowUpRight } from 'react-icons/go';
+import { useEvents } from '@/context/EventContext';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
-import Image from "next/image";
-import { CalendarEvent } from "@/types/events";
-import { eventTime, isAllDayEvent } from "@/lib/eventService";
-import { CLUB_TIME_ZONE } from "@/data";
+import Image from 'next/image';
+import { CalendarEvent } from '@/types/events';
+import { eventTime, isAllDayEvent } from '@/lib/eventService';
+import { CLUB_TIME_ZONE } from '@/data';
 
 // Both in the club's time zone: the events are in Maryland, wherever they're
 // being read about from
 function formatTime(date: Date) {
-  return date.toLocaleTimeString("en-US", {
+  return date.toLocaleTimeString('en-US', {
     timeZone: CLUB_TIME_ZONE,
-    hour: "numeric",
-    minute: "2-digit",
+    hour: 'numeric',
+    minute: '2-digit',
   });
 }
 
 function formatDate(date: Date) {
-  return date.toLocaleDateString("en-US", {
+  return date.toLocaleDateString('en-US', {
     timeZone: CLUB_TIME_ZONE,
-    month: "long",
-    day: "numeric",
-    year: "numeric",
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
   });
 }
 
@@ -33,7 +33,8 @@ function formatDate(date: Date) {
 function formatWhen(event: CalendarEvent): string {
   const start = eventTime(event.start);
   const end = eventTime(event.end);
-  if (!isAllDayEvent(event)) return `${formatDate(start)} • ${formatTime(start)} – ${formatTime(end)}`;
+  if (!isAllDayEvent(event))
+    return `${formatDate(start)} • ${formatTime(start)} – ${formatTime(end)}`;
 
   // It ends as the day after its last one begins
   const [first, last] = [formatDate(start), formatDate(new Date(end.getTime() - 1))];
@@ -47,44 +48,44 @@ const EventCard = ({ event, isOngoing }: { event: CalendarEvent; isOngoing: bool
   // Anything shorter is simply shown, so the button never opens up nothing
   const isLong =
     !!event.description &&
-    (event.description.length > 140 || event.description.split("\n").length > 3);
+    (event.description.length > 140 || event.description.split('\n').length > 3);
 
   // -------- Tag + Image Logic (case-insensitive) --------
   const lowerSummary = event.summary.toLowerCase();
 
-  let tag = "MISC";
-  let imageSrc = "/open_sourcery.png";
+  let tag = 'MISC';
+  let imageSrc = '/open_sourcery.png';
 
   // Main events
-  if (lowerSummary.includes("hack session")) {
-    tag = "HACK SESSION";
-    imageSrc = "/open_sourcery_mono.png";
-  } else if (
-    lowerSummary.includes("gbm") ||
-    lowerSummary.includes("general body meeting")
-  ) {
-    tag = "GBM";
-  } else if (lowerSummary.includes("workshop")) {
-    tag = "WORKSHOP";
+  if (lowerSummary.includes('hack session')) {
+    tag = 'HACK SESSION';
+    imageSrc = '/open_sourcery_mono.png';
+  } else if (lowerSummary.includes('gbm') || lowerSummary.includes('general body meeting')) {
+    tag = 'GBM';
+  } else if (lowerSummary.includes('workshop')) {
+    tag = 'WORKSHOP';
   }
 
   // Specialized events
-  if (lowerSummary.includes("gdsc")) {
-    imageSrc = "/event-images/gdsc.png";
-  } else if (lowerSummary.includes("infoscifi")) {
-    imageSrc = "/event-images/infoscifi.png";
-  } else if (lowerSummary.includes("bitcamp")) {
-    imageSrc = "/event-images/bitcamp.png";
-  } else if (lowerSummary.includes("jeopardy")) {
-    imageSrc = "/event-images/jeopardy.png";
-  } else if (lowerSummary.includes("openjs")) {
-    imageSrc = "/event-images/openjs.png";
-  } else if (lowerSummary.includes("first look fair") || lowerSummary.includes("second look fair")) {
-    imageSrc = "/event-images/maryland_m.png";
-  } else if (lowerSummary.includes("technica")) {
-    imageSrc = "/event-images/technica.png";
-  } else if (lowerSummary.includes("awc")) {
-    imageSrc = "/event-images/awc.png";
+  if (lowerSummary.includes('gdsc')) {
+    imageSrc = '/event-images/gdsc.png';
+  } else if (lowerSummary.includes('infoscifi')) {
+    imageSrc = '/event-images/infoscifi.png';
+  } else if (lowerSummary.includes('bitcamp')) {
+    imageSrc = '/event-images/bitcamp.png';
+  } else if (lowerSummary.includes('jeopardy')) {
+    imageSrc = '/event-images/jeopardy.png';
+  } else if (lowerSummary.includes('openjs')) {
+    imageSrc = '/event-images/openjs.png';
+  } else if (
+    lowerSummary.includes('first look fair') ||
+    lowerSummary.includes('second look fair')
+  ) {
+    imageSrc = '/event-images/maryland_m.png';
+  } else if (lowerSummary.includes('technica')) {
+    imageSrc = '/event-images/technica.png';
+  } else if (lowerSummary.includes('awc')) {
+    imageSrc = '/event-images/awc.png';
   }
 
   return (
@@ -100,29 +101,29 @@ const EventCard = ({ event, isOngoing }: { event: CalendarEvent; isOngoing: bool
     >
       {/* At least this tall, and taller for an event with more to say */}
       <div className="relative flex h-full min-h-56 overflow-hidden rounded-t-3xl">
-          <div className="absolute inset-0 bg-[radial-gradient(120%_100%_at_15%_0%,rgba(160,205,255,0.95),transparent_64%),radial-gradient(90%_80%_at_100%_100%,rgba(198,210,255,0.85),transparent_62%)]">
-            <div
-              className="absolute inset-0 opacity-[0.5]"
-              style={{
-                backgroundImage:
-                  'linear-gradient(rgba(31,32,51,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(31,32,51,0.05) 1px, transparent 1px)',
-                backgroundSize: '28px 28px',
-              }}
-            />
-            <Image
-              src={imageSrc}
-              alt=""
-              aria-hidden
-              width={220}
-              height={220}
-              className={`absolute right-4 top-4 w-24 opacity-[0.7] mix-blend-multiply transition-transform duration-700 ${
-                isHovered ? 'scale-105 -rotate-3' : 'scale-100'
-              }`}
-            />
-          </div>
+        <div className="absolute inset-0 bg-[radial-gradient(120%_100%_at_15%_0%,rgba(160,205,255,0.95),transparent_64%),radial-gradient(90%_80%_at_100%_100%,rgba(198,210,255,0.85),transparent_62%)]">
+          <div
+            className="absolute inset-0 opacity-[0.5]"
+            style={{
+              backgroundImage:
+                'linear-gradient(rgba(31,32,51,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(31,32,51,0.05) 1px, transparent 1px)',
+              backgroundSize: '28px 28px',
+            }}
+          />
+          <Image
+            src={imageSrc}
+            alt=""
+            aria-hidden
+            width={220}
+            height={220}
+            className={`absolute right-4 top-4 w-24 opacity-[0.7] mix-blend-multiply transition-transform duration-700 ${
+              isHovered ? 'scale-105 -rotate-3' : 'scale-100'
+            }`}
+          />
+        </div>
         {/* Overlay */}
         <div className="relative flex w-full items-end bg-gradient-to-b from-transparent via-white/60 to-white/95">
-          <div className={`w-full p-5 ${isOngoing ? "pb-14" : ""}`}>
+          <div className={`w-full p-5 ${isOngoing ? 'pb-14' : ''}`}>
             {/* Tag */}
             <div className="mb-2">
               <span className="font-mono text-[0.625rem] uppercase tracking-[0.18em] bg-gradient-to-b from-white/90 to-pastel-sky text-azure border border-white px-3 py-1 rounded-full shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
@@ -136,15 +137,11 @@ const EventCard = ({ event, isOngoing }: { event: CalendarEvent; isOngoing: bool
             </h3>
 
             {/* Date + Time */}
-            <p className="text-graphite-soft text-sm mt-1">
-              {formatWhen(event)}
-            </p>
+            <p className="text-graphite-soft text-sm mt-1">{formatWhen(event)}</p>
 
             {/* Location */}
             {event.location && (
-              <p className="text-graphite-soft text-sm mt-1">
-                📍 {event.location}
-              </p>
+              <p className="text-graphite-soft text-sm mt-1">📍 {event.location}</p>
             )}
 
             {/* Description */}
@@ -174,9 +171,7 @@ const EventCard = ({ event, isOngoing }: { event: CalendarEvent; isOngoing: bool
       {/* ONGOING Bar */}
       {isOngoing && (
         <div className="absolute bottom-0 left-0 right-0 bg-sparkle-gold/90 py-2 text-center">
-          <span className="text-sm font-bold text-zinc-900 tracking-widest">
-            ONGOING
-          </span>
+          <span className="text-sm font-bold text-zinc-900 tracking-widest">ONGOING</span>
         </div>
       )}
     </motion.div>
@@ -186,22 +181,17 @@ const EventCard = ({ event, isOngoing }: { event: CalendarEvent; isOngoing: bool
 export default function EventsCalendar() {
   const { events, currentEvents, loading, error } = useEvents();
 
-  const calendarLink = "https://calendar.google.com/calendar/r?cid=NWI3YTU4NDA0YzJhZjFkNzkzZGJlNjE1ZGI1MThlYzdkZWI5OWFmOTIyYTRlZjUwNmE2NTNhNDdjMzEzNDFkNkBncm91cC5jYWxlbmRhci5nb29nbGUuY29t";
+  const calendarLink =
+    'https://calendar.google.com/calendar/r?cid=NWI3YTU4NDA0YzJhZjFkNzkzZGJlNjE1ZGI1MThlYzdkZWI5OWFmOTIyYTRlZjUwNmE2NTNhNDdjMzEzNDFkNkBncm91cC5jYWxlbmRhci5nb29nbGUuY29t';
 
   if (loading) {
-    return (
-      <div className="flex justify-center py-12 text-gray-500">
-        Loading events…
-      </div>
-    );
+    return <div className="flex justify-center py-12 text-gray-500">Loading events…</div>;
   }
 
   return (
     <div className="max-w-4xl mx-auto flex flex-col">
       <span className="eyebrow mb-4">What&apos;s on</span>
-      <h2 className="text-3xl sm:text-4xl font-semibold mb-8 tracking-tight">
-        Upcoming Events
-      </h2>
+      <h2 className="text-3xl sm:text-4xl font-semibold mb-8 tracking-tight">Upcoming Events</h2>
 
       {error ? (
         <p role="alert" className="py-6 text-red-600">

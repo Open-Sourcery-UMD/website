@@ -1,33 +1,29 @@
 /** Server only: uses GITHUB_TOKEN */
 
-import { isGitHubUsername } from "../data";
+import { isGitHubUsername } from '../data';
 
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
-const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || "Open-Sourcery-UMD";
-const GITHUB_API = "https://api.github.com";
+const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || 'Open-Sourcery-UMD';
+const GITHUB_API = 'https://api.github.com';
 const PER_PAGE = 100;
 const MAX_PAGES = 10;
 
 function authHeaders(): Record<string, string> {
   return {
-    Accept: "application/vnd.github.v3+json",
+    Accept: 'application/vnd.github.v3+json',
     ...(GITHUB_TOKEN && { Authorization: `token ${GITHUB_TOKEN}` }),
   };
 }
 
 /** `stopWhen` ends the walk early */
-async function fetchAllPages(
-  baseUrl: string,
-  stopWhen?: (page: any[]) => boolean
-): Promise<any[]> {
+async function fetchAllPages(baseUrl: string, stopWhen?: (page: any[]) => boolean): Promise<any[]> {
   const all: any[] = [];
-  const separator = baseUrl.includes("?") ? "&" : "?";
+  const separator = baseUrl.includes('?') ? '&' : '?';
 
   for (let page = 1; page <= MAX_PAGES; page++) {
-    const response = await fetch(
-      `${baseUrl}${separator}per_page=${PER_PAGE}&page=${page}`,
-      { headers: authHeaders() }
-    );
+    const response = await fetch(`${baseUrl}${separator}per_page=${PER_PAGE}&page=${page}`, {
+      headers: authHeaders(),
+    });
 
     if (!response.ok) break;
 
@@ -45,17 +41,17 @@ async function fetchAllPages(
 
 /** "../../repo" here would aim the token at another endpoint, and escaping keeps dots */
 function safeLogin(username: string): string {
-  if (!isGitHubUsername(username)) throw new Error("Not a valid GitHub username");
+  if (!isGitHubUsername(username)) throw new Error('Not a valid GitHub username');
   return username;
 }
 
 function isRepositoryName(name: string): boolean {
-  return /^[\w.-]+$/.test(name) && name !== "." && name !== "..";
+  return /^[\w.-]+$/.test(name) && name !== '.' && name !== '..';
 }
 
 /** A repository's API address, refusing names that would lead somewhere else */
 function repositoryUrl(owner: string, repo: string): string {
-  if (!isRepositoryName(repo)) throw new Error("Not a valid repository name");
+  if (!isRepositoryName(repo)) throw new Error('Not a valid repository name');
   return `${GITHUB_API}/repos/${owner}/${repo}`;
 }
 
@@ -71,13 +67,13 @@ export async function getGitHubAccount(username: string): Promise<GitHubAccount 
 
   const response = await fetch(`${GITHUB_API}/users/${username}`, {
     headers: authHeaders(),
-    cache: "no-store",
+    cache: 'no-store',
   });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Failed to look up a GitHub user: ${response.status}`);
 
   const account = await response.json();
-  return { login: account.login, bio: account.bio ?? "" };
+  return { login: account.login, bio: account.bio ?? '' };
 }
 
 /** A renamed repository's old name counts: GitHub still answers to it */
@@ -87,7 +83,7 @@ export async function isRepositoryNameTaken(
 ): Promise<boolean> {
   const response = await fetch(repositoryUrl(org, name), {
     headers: authHeaders(),
-    cache: "no-store",
+    cache: 'no-store',
   });
   if (response.status === 404) return false;
   if (!response.ok) throw new Error(`Failed to check repository ${name}: ${response.status}`);
@@ -99,21 +95,18 @@ export async function inviteUserToOrganization(
   org: string = GITHUB_ORG
 ): Promise<void> {
   if (!GITHUB_TOKEN) {
-    console.warn("GITHUB_TOKEN not configured, skipping org invite");
+    console.warn('GITHUB_TOKEN not configured, skipping org invite');
     return;
   }
 
-  const response = await fetch(
-    `${GITHUB_API}/orgs/${org}/memberships/${safeLogin(username)}`,
-    {
-      method: "PUT",
-      headers: {
-        ...authHeaders(),
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ role: "member" }),
-    }
-  );
+  const response = await fetch(`${GITHUB_API}/orgs/${org}/memberships/${safeLogin(username)}`, {
+    method: 'PUT',
+    headers: {
+      ...authHeaders(),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ role: 'member' }),
+  });
 
   if (response.ok) {
     console.log(`Invited ${username} to ${org}`);
@@ -124,9 +117,7 @@ export async function inviteUserToOrganization(
   }
 }
 
-export async function getOrganizationRepositories(
-  org: string = GITHUB_ORG
-): Promise<string[]> {
+export async function getOrganizationRepositories(org: string = GITHUB_ORG): Promise<string[]> {
   return (await fetchOrganizationRepos(org)).map((repo: any) => repo.name);
 }
 
@@ -181,7 +172,7 @@ export async function getOrganizationRepositoryDescriptions(
   const descriptions = new Map<string, string>();
 
   for (const repo of await fetchOrganizationRepos(org)) {
-    const description = (repo.description ?? "").trim();
+    const description = (repo.description ?? '').trim();
     if (description) descriptions.set(repo.name.toLowerCase(), description);
   }
 
@@ -223,9 +214,7 @@ const visibilityCache = new Map<
   { expiresAt: number; value: Promise<Map<string, boolean>> }
 >();
 
-async function fetchOrganizationRepositoryVisibility(
-  org: string
-): Promise<Map<string, boolean>> {
+async function fetchOrganizationRepositoryVisibility(org: string): Promise<Map<string, boolean>> {
   const visibility = new Map<string, boolean>();
 
   for (let page = 1; page <= MAX_PAGES; page++) {
@@ -295,23 +284,23 @@ export async function inviteUserToRepository(
   username: string,
   owner: string,
   repo: string
-): Promise<"invited" | "added"> {
+): Promise<'invited' | 'added'> {
   if (!GITHUB_TOKEN) {
-    console.warn("GITHUB_TOKEN not configured, skipping repo invite");
-    return "invited";
+    console.warn('GITHUB_TOKEN not configured, skipping repo invite');
+    return 'invited';
   }
 
   const response = await fetch(
     `${repositoryUrl(owner, repo)}/collaborators/${safeLogin(username)}`,
     {
-      method: "PUT",
+      method: 'PUT',
       headers: {
         ...authHeaders(),
-        "Content-Type": "application/json",
+        'Content-Type': 'application/json',
       },
       // Developers get write access; admin is for project leads, granted by
       // the board when the repository is created
-      body: JSON.stringify({ permission: "push" }),
+      body: JSON.stringify({ permission: 'push' }),
     }
   );
 
@@ -322,7 +311,7 @@ export async function inviteUserToRepository(
   invalidateRepositoryMembership(owner, repo);
   console.log(`Gave ${username} write access to ${owner}/${repo}`);
   // 201 carries an invitation; 204 means they already have access
-  return response.status === 204 ? "added" : "invited";
+  return response.status === 204 ? 'added' : 'invited';
 }
 
 // The account behind GITHUB_TOKEN is a collaborator on every repo it manages,
@@ -338,10 +327,10 @@ async function getAuthenticatedUser(): Promise<string | null> {
     });
 
     cachedBotLogin = response.ok
-      ? ((await response.json()).login as string | undefined) ?? null
+      ? (((await response.json()).login as string | undefined) ?? null)
       : null;
   } catch (error) {
-    console.error("Error fetching authenticated GitHub user:", error);
+    console.error('Error fetching authenticated GitHub user:', error);
     cachedBotLogin = null;
   }
 
@@ -378,19 +367,17 @@ async function fetchRepositoryMembership(
   // No repository can have such a name, so nobody is on it
   if (!isRepositoryName(repo)) return { collaborators: [], pendingInvitees: [] };
 
-  const [collaboratorsResponse, invitationsResponse, botLogin] =
-    await Promise.all([
-      fetch(
-        `${GITHUB_API}/repos/${owner}/${repo}/collaborators` +
-          `?affiliation=direct&per_page=${PER_PAGE}`,
-        { headers: authHeaders() }
-      ),
-      fetch(
-        `${GITHUB_API}/repos/${owner}/${repo}/invitations?per_page=${PER_PAGE}`,
-        { headers: authHeaders() }
-      ),
-      getAuthenticatedUser(),
-    ]);
+  const [collaboratorsResponse, invitationsResponse, botLogin] = await Promise.all([
+    fetch(
+      `${GITHUB_API}/repos/${owner}/${repo}/collaborators` +
+        `?affiliation=direct&per_page=${PER_PAGE}`,
+      { headers: authHeaders() }
+    ),
+    fetch(`${GITHUB_API}/repos/${owner}/${repo}/invitations?per_page=${PER_PAGE}`, {
+      headers: authHeaders(),
+    }),
+    getAuthenticatedUser(),
+  ]);
 
   // A proposed project's repository may not exist yet, so nobody is on it
   if (collaboratorsResponse.status === 404) {
@@ -416,9 +403,7 @@ async function fetchRepositoryMembership(
     .map((collaborator: any) => collaborator.login as string)
     .filter((login: string) => login && login.toLowerCase() !== bot);
 
-  const invitations = invitationsResponse.ok
-    ? await invitationsResponse.json()
-    : [];
+  const invitations = invitationsResponse.ok ? await invitationsResponse.json() : [];
 
   const pendingInvitees: string[] = invitations
     .filter((invite: any) => !invite.expired && invite.invitee?.login)
@@ -473,7 +458,7 @@ export async function getRepositoryMembershipMap(
 
   results.forEach((result, index) => {
     const repo = uniqueRepos[index];
-    if (result.status === "fulfilled") {
+    if (result.status === 'fulfilled') {
       membership[repo] = result.value;
     } else {
       console.error(`Error fetching membership for ${owner}/${repo}:`, result.reason);
@@ -491,14 +476,14 @@ export async function removeUserFromRepository(
   repo: string
 ): Promise<void> {
   if (!GITHUB_TOKEN) {
-    console.warn("GITHUB_TOKEN not configured, skipping repo access removal");
+    console.warn('GITHUB_TOKEN not configured, skipping repo access removal');
     return;
   }
 
   // Independent requests, so revoke access and look up invitations together
   const [response, invitations] = await Promise.all([
     fetch(`${repositoryUrl(owner, repo)}/collaborators/${safeLogin(username)}`, {
-      method: "DELETE",
+      method: 'DELETE',
       headers: authHeaders(),
     }),
     getRepositoryInvitations(owner, repo).catch((error) => {
@@ -508,29 +493,23 @@ export async function removeUserFromRepository(
   ]);
 
   if (!response.ok && response.status !== 404) {
-    throw new Error(
-      `Failed to remove user from repo: ${response.statusText}`
-    );
+    throw new Error(`Failed to remove user from repo: ${response.statusText}`);
   }
 
   // Cancel a pending invitation if one is still outstanding
   try {
     const pending = invitations.find(
-      (invite: any) =>
-        invite.invitee?.login?.toLowerCase() === username.toLowerCase()
+      (invite: any) => invite.invitee?.login?.toLowerCase() === username.toLowerCase()
     );
 
     if (pending) {
-      await fetch(
-        `${GITHUB_API}/repos/${owner}/${repo}/invitations/${pending.id}`,
-        { method: "DELETE", headers: authHeaders() }
-      );
+      await fetch(`${GITHUB_API}/repos/${owner}/${repo}/invitations/${pending.id}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      });
     }
   } catch (error) {
-    console.error(
-      `Error cancelling invitation for ${username} on ${owner}/${repo}:`,
-      error
-    );
+    console.error(`Error cancelling invitation for ${username} on ${owner}/${repo}:`, error);
   }
 
   invalidateRepositoryMembership(owner, repo);
@@ -543,7 +522,7 @@ export async function getUserRepositoryActivity(
   since: Date
 ): Promise<{ issues: number; mergedPRDates: string[] }> {
   try {
-    const [owner, repoName] = repo.split("/");
+    const [owner, repoName] = repo.split('/');
     if (!owner || !repoName) {
       throw new Error("Invalid repo format, expected 'owner/repo'");
     }
@@ -578,18 +557,13 @@ export async function getUserRepositoryActivity(
     const mergedPRDates = prs
       .filter(
         (pr: any) =>
-          pr.merged_at &&
-          new Date(pr.merged_at) >= since &&
-          pr.user?.login?.toLowerCase() === login
+          pr.merged_at && new Date(pr.merged_at) >= since && pr.user?.login?.toLowerCase() === login
       )
       .map((pr) => pr.merged_at as string);
 
     return { issues: openedIssuesCount, mergedPRDates };
   } catch (error) {
-    console.error(
-      `Error fetching activity for ${username} in ${repo}:`,
-      error
-    );
+    console.error(`Error fetching activity for ${username} in ${repo}:`, error);
     return { issues: 0, mergedPRDates: [] };
   }
 }
@@ -609,7 +583,7 @@ export async function getMergedPRsInOtherReposBatch(
   requests: { login: string; excludeRepos: string[] }[],
   since: Date
 ): Promise<Map<string, OutsidePR[]>> {
-  const sinceDate = since.toISOString().split("T")[0];
+  const sinceDate = since.toISOString().split('T')[0];
   const results = new Map<string, OutsidePR[]>();
 
   // One search per login, and none for strings that can't be a username -
@@ -637,9 +611,9 @@ export async function getMergedPRsInOtherReposBatch(
         .map(({ login, excludeRepos }, index) => {
           const qualifiers = [
             `author:${login}`,
-            "is:pr",
-            "is:merged",
-            "is:public",
+            'is:pr',
+            'is:merged',
+            'is:public',
             `merged:>=${sinceDate}`,
             // Repositories the author owns don't count: merging your own PR
             // into your own repo takes nobody else's review
@@ -647,16 +621,16 @@ export async function getMergedPRsInOtherReposBatch(
             ...excludeRepos.filter(Boolean).map((repo) => `-repo:${repo}`),
           ];
           return (
-            `u${index}: search(query: ${JSON.stringify(qualifiers.join(" "))}, type: ISSUE, first: 100) ` +
+            `u${index}: search(query: ${JSON.stringify(qualifiers.join(' '))}, type: ISSUE, first: 100) ` +
             `{ nodes { ... on PullRequest { mergedAt repository { nameWithOwner } } } }`
           );
         })
-        .join("\n");
+        .join('\n');
 
       try {
         const response = await fetch(`${GITHUB_API}/graphql`, {
-          method: "POST",
-          headers: { ...authHeaders(), "Content-Type": "application/json" },
+          method: 'POST',
+          headers: { ...authHeaders(), 'Content-Type': 'application/json' },
           body: JSON.stringify({ query: `query {\n${fields}\n}` }),
         });
 
@@ -677,7 +651,7 @@ export async function getMergedPRsInOtherReposBatch(
             search.nodes
               .filter((node: any) => node?.mergedAt)
               .map((node: any) => ({
-                repo: node.repository?.nameWithOwner || "unknown",
+                repo: node.repository?.nameWithOwner || 'unknown',
                 mergedAt: node.mergedAt,
               }))
           );
@@ -700,7 +674,7 @@ export async function getReviewCountsForRepo(
   since: Date
 ): Promise<Map<string, number>> {
   const counts = new Map<string, number>();
-  const [owner, name] = repo.split("/");
+  const [owner, name] = repo.split('/');
   if (!owner || !name) return counts;
 
   const query = `
@@ -721,8 +695,8 @@ export async function getReviewCountsForRepo(
 
   for (let page = 0; page < REVIEW_MAX_PAGES; page++) {
     const response = await fetch(`${GITHUB_API}/graphql`, {
-      method: "POST",
-      headers: { ...authHeaders(), "Content-Type": "application/json" },
+      method: 'POST',
+      headers: { ...authHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify({
         query,
         variables: { owner, name, size: REVIEW_PAGE_SIZE, cursor },
@@ -736,7 +710,7 @@ export async function getReviewCountsForRepo(
     if (!response.ok || !pullRequests) {
       // A proposed project has no repository yet, which isn't worth shouting
       // about on every leaderboard build
-      const missing = body?.errors?.every((e: any) => e?.type === "NOT_FOUND");
+      const missing = body?.errors?.every((e: any) => e?.type === 'NOT_FOUND');
       if (!missing) {
         console.error(
           `Review counts failed for ${repo}: ${response.status} ` +
@@ -773,7 +747,6 @@ export async function getReviewCountsForRepo(
   return counts;
 }
 
-
 export interface RepositorySummary {
   name: string;
   fullName: string;
@@ -799,7 +772,7 @@ export interface ActivityItem {
   title: string;
   url: string;
   authorLogin: string;
-  state: "open" | "closed";
+  state: 'open' | 'closed';
   merged: boolean;
   createdAt: string;
   closedAt: string | null;
@@ -823,8 +796,8 @@ export interface OpenCounts {
 async function getOpenCounts(owner: string, repo: string): Promise<OpenCounts | null> {
   try {
     const response = await fetch(`${GITHUB_API}/graphql`, {
-      method: "POST",
-      headers: { ...authHeaders(), "Content-Type": "application/json" },
+      method: 'POST',
+      headers: { ...authHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify({
         query: `query($owner: String!, $repo: String!) {
           repository(owner: $owner, name: $repo) {
@@ -876,16 +849,11 @@ async function getRepositorySummary(
   }
 }
 
-async function getRecentCommits(
-  owner: string,
-  repo: string,
-  limit = 5
-): Promise<CommitSummary[]> {
+async function getRecentCommits(owner: string, repo: string, limit = 5): Promise<CommitSummary[]> {
   try {
-    const response = await fetch(
-      `${GITHUB_API}/repos/${owner}/${repo}/commits?per_page=${limit}`,
-      { headers: authHeaders() }
-    );
+    const response = await fetch(`${GITHUB_API}/repos/${owner}/${repo}/commits?per_page=${limit}`, {
+      headers: authHeaders(),
+    });
 
     if (!response.ok) return [];
 
@@ -895,10 +863,10 @@ async function getRecentCommits(
     return commits.map((commit: any) => ({
       sha: commit.sha,
       // Commit messages can carry a body; the summary line is what's shown
-      message: (commit.commit?.message || "").split("\n")[0],
-      authorName: commit.commit?.author?.name || commit.author?.login || "Unknown",
+      message: (commit.commit?.message || '').split('\n')[0],
+      authorName: commit.commit?.author?.name || commit.author?.login || 'Unknown',
       authorLogin: commit.author?.login ?? null,
-      date: commit.commit?.author?.date || "",
+      date: commit.commit?.author?.date || '',
       url: commit.html_url,
     }));
   } catch (error) {
@@ -933,8 +901,8 @@ async function getRecentIssuesAndPullRequests(
         number: item.number,
         title: item.title,
         url: item.html_url,
-        authorLogin: item.user?.login || "unknown",
-        state: item.state === "closed" ? "closed" : "open",
+        authorLogin: item.user?.login || 'unknown',
+        state: item.state === 'closed' ? 'closed' : 'open',
         merged: Boolean(item.pull_request?.merged_at),
         createdAt: item.created_at,
         closedAt: item.closed_at ?? null,
@@ -954,10 +922,7 @@ async function getRecentIssuesAndPullRequests(
   }
 }
 
-export async function getProjectOverview(
-  owner: string,
-  repo: string
-): Promise<ProjectOverview> {
+export async function getProjectOverview(owner: string, repo: string): Promise<ProjectOverview> {
   const [repository, commits, activity, openCounts] = await Promise.all([
     getRepositorySummary(owner, repo),
     getRecentCommits(owner, repo),

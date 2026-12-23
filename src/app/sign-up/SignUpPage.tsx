@@ -1,24 +1,24 @@
-"use client";
+'use client';
 
-import Link from "next/link";
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { FirebaseError } from "firebase/app";
-import { createUserWithEmailAndPassword } from "firebase/auth";
-import { auth } from "@firebaseConfig";
-import { checkDiscordMembership, saveProfile, sendVerificationEmail } from "@lib/userService";
-import type { DiscordInviteStatus } from "@/lib/server/discordSync";
-import { FaDiscord } from "react-icons/fa";
-import { getGitHubUser, GITHUB_NOT_FOUND, inviteUserToOrganization } from "@lib/githubService";
-import { checkDiscordUsername, DISCORD_NOT_FOUND_HINT } from "@lib/discordService";
-import { MAX_TOPICS, TECHNOLOGIES, TOPICS, getGraduationYearOptions } from "@data";
-import FormHeader from "@components/forms/FormHeader";
-import FormSection from "@components/forms/FormSection";
-import TextQuestion from "@components/forms/TextQuestion";
-import MultipleChoiceQuestion from "@components/forms/MultipleChoiceQuestion";
-import SelectMultipleQuestion from "@components/forms/SelectMultipleQuestion";
-import SearchSelectQuestion from "@components/forms/SearchSelectQuestion";
-import { useAuth } from "@context/AuthContext";
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { FirebaseError } from 'firebase/app';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { auth } from '@firebaseConfig';
+import { checkDiscordMembership, saveProfile, sendVerificationEmail } from '@lib/userService';
+import type { DiscordInviteStatus } from '@/lib/server/discordSync';
+import { FaDiscord } from 'react-icons/fa';
+import { getGitHubUser, GITHUB_NOT_FOUND, inviteUserToOrganization } from '@lib/githubService';
+import { checkDiscordUsername, DISCORD_NOT_FOUND_HINT } from '@lib/discordService';
+import { MAX_TOPICS, TECHNOLOGIES, TOPICS, getGraduationYearOptions } from '@data';
+import FormHeader from '@components/forms/FormHeader';
+import FormSection from '@components/forms/FormSection';
+import TextQuestion from '@components/forms/TextQuestion';
+import MultipleChoiceQuestion from '@components/forms/MultipleChoiceQuestion';
+import SelectMultipleQuestion from '@components/forms/SelectMultipleQuestion';
+import SearchSelectQuestion from '@components/forms/SearchSelectQuestion';
+import { useAuth } from '@context/AuthContext';
 
 interface SignUpFormData {
   email: string;
@@ -52,7 +52,7 @@ export default function SignUpPage() {
   const [loading, setLoading] = useState(false);
   // Filled in after sign-up; shows a Discord invite if they aren't in the server
   const [discordInvite, setDiscordInvite] = useState<DiscordInviteStatus | null>(null);
-  const [errorMessage, setErrorMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState('');
   const [verificationSent, setVerificationSent] = useState(true);
 
   // Set while this page is signing them up, which makes an account and signs
@@ -66,18 +66,18 @@ export default function SignUpPage() {
   const currentPage = Math.max(reachedPage, firstPage);
 
   useEffect(() => {
-    if (!authLoading && !signingUp && firestoreUser) router.replace("/");
+    if (!authLoading && !signingUp && firestoreUser) router.replace('/');
   }, [authLoading, signingUp, firestoreUser, router]);
 
   const [formData, setFormData] = useState<SignUpFormData>({
-    email: "",
-    password: "",
-    confirmPassword: "",
-    firstName: "",
-    lastName: "",
-    gitHubUsername: "",
-    discordUsername: "",
-    graduationYear: "",
+    email: '',
+    password: '',
+    confirmPassword: '',
+    firstName: '',
+    lastName: '',
+    gitHubUsername: '',
+    discordUsername: '',
+    graduationYear: '',
     technologiesExperiencedWith: [],
     preferredTopics: [],
   });
@@ -90,27 +90,27 @@ export default function SignUpPage() {
 
   const validatePage1 = (): boolean => {
     if (!formData.email.trim()) {
-      setErrorMessage("Email is required.");
+      setErrorMessage('Email is required.');
       return false;
     }
     if (!validateEmail(formData.email.trim())) {
-      setErrorMessage("Please enter a valid email address.");
+      setErrorMessage('Please enter a valid email address.');
       return false;
     }
     if (!formData.password) {
-      setErrorMessage("Password is required.");
+      setErrorMessage('Password is required.');
       return false;
     }
     if (formData.password.length < 8) {
-      setErrorMessage("Password must be at least 8 characters long.");
+      setErrorMessage('Password must be at least 8 characters long.');
       return false;
     }
     if (!formData.confirmPassword) {
-      setErrorMessage("Please confirm your password.");
+      setErrorMessage('Please confirm your password.');
       return false;
     }
     if (formData.password !== formData.confirmPassword) {
-      setErrorMessage("Passwords do not match.");
+      setErrorMessage('Passwords do not match.');
       return false;
     }
     return true;
@@ -118,19 +118,19 @@ export default function SignUpPage() {
 
   const validatePage2 = async (): Promise<boolean> => {
     if (!formData.firstName.trim()) {
-      setErrorMessage("First name is required.");
+      setErrorMessage('First name is required.');
       return false;
     }
     if (!formData.lastName.trim()) {
-      setErrorMessage("Last name is required.");
+      setErrorMessage('Last name is required.');
       return false;
     }
     if (!formData.gitHubUsername.trim()) {
-      setErrorMessage("GitHub username is required.");
+      setErrorMessage('GitHub username is required.');
       return false;
     }
     if (!formData.discordUsername.trim()) {
-      setErrorMessage("Discord username is required.");
+      setErrorMessage('Discord username is required.');
       return false;
     }
     // Null means GitHub couldn't be asked; the server looks again at the end
@@ -143,15 +143,15 @@ export default function SignUpPage() {
 
   const validatePage3 = (): boolean => {
     if (!formData.graduationYear) {
-      setErrorMessage("Please select a graduation year.");
+      setErrorMessage('Please select a graduation year.');
       return false;
     }
     if (formData.technologiesExperiencedWith.length === 0) {
-      setErrorMessage("Please select at least one technology.");
+      setErrorMessage('Please select at least one technology.');
       return false;
     }
     if (formData.preferredTopics.length === 0) {
-      setErrorMessage("Please select at least one topic.");
+      setErrorMessage('Please select at least one topic.');
       return false;
     }
     if (formData.preferredTopics.length > MAX_TOPICS) {
@@ -162,7 +162,7 @@ export default function SignUpPage() {
   };
 
   const handleNextPage = async () => {
-    setErrorMessage("");
+    setErrorMessage('');
     setLoading(true);
     const isValid = currentPage === 0 ? validatePage1() : await validatePage2();
     setLoading(false);
@@ -174,11 +174,11 @@ export default function SignUpPage() {
 
   const handlePreviousPage = () => {
     setCurrentPage(currentPage - 1);
-    setErrorMessage("");
+    setErrorMessage('');
   };
 
   const handleSubmit = async () => {
-    setErrorMessage("");
+    setErrorMessage('');
     if (!validatePage3()) return;
 
     setLoading(true);
@@ -214,34 +214,32 @@ export default function SignUpPage() {
 
       if (!user.emailVerified) {
         await sendVerificationEmail(user).catch((err) => {
-          console.error("Failed to send verification email:", err);
+          console.error('Failed to send verification email:', err);
           setVerificationSent(false);
         });
       }
 
       // The rest of the site learns about the new profile
-      refresh().catch((err) => console.error("Failed to load the new profile:", err));
+      refresh().catch((err) => console.error('Failed to load the new profile:', err));
 
       // Fire-and-forget org invite. The server invites the GitHub account on
       // the profile just created, identified by the new user's session.
-      inviteUserToOrganization().catch((err) =>
-        console.error("Failed to send org invite:", err)
-      );
+      inviteUserToOrganization().catch((err) => console.error('Failed to send org invite:', err));
 
       // Also fire-and-forget: the server emails a Discord invite if they
       // aren't in the server yet, and the link shows on the confirmation
       checkDiscordMembership()
         .then(setDiscordInvite)
-        .catch((err) => console.error("Failed to check Discord membership:", err));
+        .catch((err) => console.error('Failed to check Discord membership:', err));
     } catch (error) {
-      console.error("Sign-up error:", error);
-      if (error instanceof FirebaseError && error.code === "auth/email-already-in-use") {
+      console.error('Sign-up error:', error);
+      if (error instanceof FirebaseError && error.code === 'auth/email-already-in-use') {
         setErrorMessage(
           "Email is already in use. If it's yours, log in to pick up where you left off."
         );
       } else {
         setErrorMessage(
-          (error instanceof Error && error.message) || "An error occurred. Please try again."
+          (error instanceof Error && error.message) || 'An error occurred. Please try again.'
         );
       }
     } finally {
@@ -249,13 +247,13 @@ export default function SignUpPage() {
     }
   };
 
-  const sectionLabels = ["Sign In", "Profile", "Preferences", "Confirmation"];
+  const sectionLabels = ['Sign In', 'Profile', 'Preferences', 'Confirmation'];
 
   return (
     <div className="w-full flex justify-center px-4 py-12">
       <div className="y2k-frame mt-8 w-full max-w-2xl flex flex-col">
         <FormHeader
-          title={finishing ? "Finish Setting Up Your Account" : "Create Your Account"}
+          title={finishing ? 'Finish Setting Up Your Account' : 'Create Your Account'}
           currPage={currentPage + 1}
           pageCount={4}
           sectionLabels={sectionLabels}
@@ -361,9 +359,14 @@ export default function SignUpPage() {
                 if (!result.checked || result.inServer) return null;
                 return (
                   <>
-                    We couldn&apos;t find this username in the Open Sourcery Discord server.{" "}
-                    {DISCORD_NOT_FOUND_HINT} Haven&apos;t joined yet?{" "}
-                    <a href={result.inviteUrl} target="_blank" rel="noopener noreferrer" className="font-medium underline">
+                    We couldn&apos;t find this username in the Open Sourcery Discord server.{' '}
+                    {DISCORD_NOT_FOUND_HINT} Haven&apos;t joined yet?{' '}
+                    <a
+                      href={result.inviteUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium underline"
+                    >
                       Join the server
                     </a>
                     , then you can continue.
@@ -380,7 +383,7 @@ export default function SignUpPage() {
             onBack={handlePreviousPage}
             onNext={handleSubmit}
             busy={loading}
-            submitText={loading ? "Creating Account..." : "Complete Sign-up"}
+            submitText={loading ? 'Creating Account...' : 'Complete Sign-up'}
             errorMessage={errorMessage}
           >
             <MultipleChoiceQuestion
@@ -397,7 +400,9 @@ export default function SignUpPage() {
               maxSelected={ALL_TECHNOLOGIES.length}
               isRequired={true}
               value={formData.technologiesExperiencedWith}
-              onChange={(value) => setFormData((prev) => ({ ...prev, technologiesExperiencedWith: value }))}
+              onChange={(value) =>
+                setFormData((prev) => ({ ...prev, technologiesExperiencedWith: value }))
+              }
             />
 
             <SearchSelectQuestion
@@ -419,24 +424,21 @@ export default function SignUpPage() {
               <h2 className="text-3xl font-semibold text-ycs-blue mb-4">
                 Welcome, {formData.firstName}!
               </h2>
-              <p className="text-gray-700 mb-4">
-                Your account has been successfully created.
-              </p>
+              <p className="text-gray-700 mb-4">Your account has been successfully created.</p>
               {!emailVerified && (
                 <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-                  <p className="text-blue-800 font-medium">
-                    Please verify your email address
-                  </p>
+                  <p className="text-blue-800 font-medium">Please verify your email address</p>
                   <p className="text-blue-600 text-sm mt-1">
                     {verificationSent ? (
                       <>
                         We sent a verification link to {firebaseUser?.email ?? formData.email}.
-                        Please check your inbox and click the link to verify your account. If you cannot locate the email, please check your spam.
+                        Please check your inbox and click the link to verify your account. If you
+                        cannot locate the email, please check your spam.
                       </>
                     ) : (
                       <>
-                        We couldn&apos;t send your verification link just now. You can have it
-                        sent again from{" "}
+                        We couldn&apos;t send your verification link just now. You can have it sent
+                        again from{' '}
                         <Link href="/settings" className="font-medium underline">
                           Settings
                         </Link>
@@ -464,10 +466,7 @@ export default function SignUpPage() {
                   </a>
                 </div>
               )}
-              <Link
-                href="/"
-                className="y2k-button inline-flex px-8 py-3 font-semibold text-white"
-              >
+              <Link href="/" className="y2k-button inline-flex px-8 py-3 font-semibold text-white">
                 Go to the home page
               </Link>
             </div>

@@ -1,6 +1,6 @@
-"use client";
+'use client';
 
-import { useState } from "react";
+import { useState } from 'react';
 
 interface MultipleChoiceQuestionProps {
   question: string;
@@ -18,16 +18,16 @@ const MultipleChoiceQuestion: React.FC<MultipleChoiceQuestionProps> = ({
   onChange,
 }) => {
   const [internalSelected, setInternalSelected] = useState<string | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
 
   const isControlled = value !== undefined;
   const selected = isControlled ? value : internalSelected;
 
   function runValidators() {
     if (isRequired && !selected) {
-      setError("This question is required.");
+      setError('This question is required.');
     } else {
-      setError("");
+      setError('');
     }
   }
 
@@ -60,19 +60,14 @@ const MultipleChoiceQuestion: React.FC<MultipleChoiceQuestionProps> = ({
                 onBlur={runValidators}
                 className="w-4 h-4 cursor-pointer"
               />
-              <label
-                htmlFor={`${question}-${option}`}
-                className="ml-3 cursor-pointer"
-              >
+              <label htmlFor={`${question}-${option}`} className="ml-3 cursor-pointer">
                 {option}
               </label>
             </div>
           ))}
         </div>
 
-        <p className="mt-2 text-red-600 text-xs">
-          {error}
-        </p>
+        <p className="mt-2 text-red-600 text-xs">{error}</p>
       </div>
     </div>
   );

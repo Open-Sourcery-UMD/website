@@ -1,25 +1,25 @@
 // The bot needs Manage Roles, Manage Channels, the Server Members intent, and a
 // role above "Lead Developers" and "Developers". Imports are relative for tsx.
 
-const API = "https://discord.com/api/v10";
+const API = 'https://discord.com/api/v10';
 const TOKEN = process.env.DISCORD_BOT_TOKEN;
 
-export const DISCORD_GUILD_ID = process.env.DISCORD_GUILD_ID || "1385618525879668838";
+export const DISCORD_GUILD_ID = process.env.DISCORD_GUILD_ID || '1385618525879668838';
 export const DISCORD_INVITE_URL =
-  process.env.DISCORD_INVITE_URL || "https://discord.com/invite/BWvbpgskZT";
+  process.env.DISCORD_INVITE_URL || 'https://discord.com/invite/BWvbpgskZT';
 
 // Looked up by name, so renaming these in Discord means updating them here
-const LEAD_ROLE_NAME = "Lead Developers";
-const DEVELOPER_ROLE_NAME = "Developers";
+const LEAD_ROLE_NAME = 'Lead Developers';
+const DEVELOPER_ROLE_NAME = 'Developers';
 // Given access to every project channel the bot creates, so project
 // management can see each team's channel
-const DIRECTORS_ROLE_NAME = "Directors of Project Management";
-const DEVELOPMENT_CATEGORY_NAME = "⚙️ Development";
-const PROJECT_UPDATES_CHANNEL_NAME = "project-updates";
+const DIRECTORS_ROLE_NAME = 'Directors of Project Management';
+const DEVELOPMENT_CATEGORY_NAME = '⚙️ Development';
+const PROJECT_UPDATES_CHANNEL_NAME = 'project-updates';
 
 /** Ignores the decorative emoji in channel names */
 function sameChannelName(a: string, b: string): boolean {
-  const core = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  const core = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '');
   return core(a) === core(b);
 }
 
@@ -55,7 +55,10 @@ interface DiscordChannel {
 }
 
 export class DiscordError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(
+    public status: number,
+    message: string
+  ) {
     super(message);
   }
 }
@@ -67,13 +70,13 @@ export function isDiscordConfigured(): boolean {
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function discord<T>(path: string, init: RequestInit = {}, attempt = 0): Promise<T> {
-  if (!TOKEN) throw new DiscordError(0, "DISCORD_BOT_TOKEN is not set");
+  if (!TOKEN) throw new DiscordError(0, 'DISCORD_BOT_TOKEN is not set');
 
   const response = await fetch(`${API}${path}`, {
     ...init,
     headers: {
       Authorization: `Bot ${TOKEN}`,
-      "Content-Type": "application/json",
+      'Content-Type': 'application/json',
       ...init.headers,
     },
   });
@@ -85,8 +88,11 @@ async function discord<T>(path: string, init: RequestInit = {}, attempt = 0): Pr
   }
 
   if (!response.ok) {
-    const text = await response.text().catch(() => "");
-    throw new DiscordError(response.status, `Discord ${init.method || "GET"} ${path}: ${response.status} ${text.slice(0, 200)}`);
+    const text = await response.text().catch(() => '');
+    throw new DiscordError(
+      response.status,
+      `Discord ${init.method || 'GET'} ${path}: ${response.status} ${text.slice(0, 200)}`
+    );
   }
 
   return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
@@ -94,17 +100,17 @@ async function discord<T>(path: string, init: RequestInit = {}, attempt = 0): Pr
 
 /** Profiles hold whatever was typed: "@Name", "name#0", "name#1234" */
 export function normalizeDiscordUsername(value: string | undefined | null): string {
-  return (value || "")
+  return (value || '')
     .trim()
-    .replace(/^@/, "")
-    .replace(/#\d{1,4}$/, "")
+    .replace(/^@/, '')
+    .replace(/#\d{1,4}$/, '')
     .toLowerCase();
 }
 
 /** Every member of the server, a thousand at a time */
 export async function listGuildMembers(): Promise<DiscordMember[]> {
   const members: DiscordMember[] = [];
-  let after = "0";
+  let after = '0';
 
   for (;;) {
     const page = await discord<DiscordMember[]>(
@@ -174,7 +180,7 @@ export async function getDiscordSetup(): Promise<DiscordSetup> {
     !developmentCategoryId && `category "${DEVELOPMENT_CATEGORY_NAME}"`,
   ].filter(Boolean);
   if (missing.length > 0) {
-    throw new DiscordError(0, `Discord server is missing ${missing.join(", ")}`);
+    throw new DiscordError(0, `Discord server is missing ${missing.join(', ')}`);
   }
 
   return {
@@ -190,13 +196,13 @@ export async function getDiscordSetup(): Promise<DiscordSetup> {
 
 export function addRole(userId: string, roleId: string): Promise<void> {
   return discord(`/guilds/${DISCORD_GUILD_ID}/members/${userId}/roles/${roleId}`, {
-    method: "PUT",
+    method: 'PUT',
   });
 }
 
 export function removeRole(userId: string, roleId: string): Promise<void> {
   return discord(`/guilds/${DISCORD_GUILD_ID}/members/${userId}/roles/${roleId}`, {
-    method: "DELETE",
+    method: 'DELETE',
   });
 }
 
@@ -204,8 +210,8 @@ export function removeRole(userId: string, roleId: string): Promise<void> {
 export function channelNameFor(repositoryName: string): string {
   return repositoryName
     .toLowerCase()
-    .replace(/[^a-z0-9-]+/g, "-")
-    .replace(/^-+|-+$/g, "")
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
     .slice(0, 100);
 }
 
@@ -222,24 +228,37 @@ export async function getChannel(channelId: string): Promise<DiscordChannel | nu
 }
 
 /** Don't ask for Manage Permissions: Discord refuses it without Administrator */
-export function createPrivateProjectChannel(name: string, setup: DiscordSetup): Promise<DiscordChannel> {
+export function createPrivateProjectChannel(
+  name: string,
+  setup: DiscordSetup
+): Promise<DiscordChannel> {
   return discord<DiscordChannel>(`/guilds/${DISCORD_GUILD_ID}/channels`, {
-    method: "POST",
+    method: 'POST',
     body: JSON.stringify({
       name,
       type: CHANNEL_TYPE_TEXT,
       parent_id: setup.developmentCategoryId,
       permission_overwrites: [
         // The @everyone role shares the server's id
-        { id: DISCORD_GUILD_ID, type: OVERWRITE_TYPE_ROLE, deny: VIEW_CHANNEL.toString(), allow: "0" },
-        { id: setup.botUserId, type: OVERWRITE_TYPE_MEMBER, allow: VIEW_CHANNEL.toString(), deny: "0" },
+        {
+          id: DISCORD_GUILD_ID,
+          type: OVERWRITE_TYPE_ROLE,
+          deny: VIEW_CHANNEL.toString(),
+          allow: '0',
+        },
+        {
+          id: setup.botUserId,
+          type: OVERWRITE_TYPE_MEMBER,
+          allow: VIEW_CHANNEL.toString(),
+          deny: '0',
+        },
         ...(setup.directorsRoleId
           ? [
               {
                 id: setup.directorsRoleId,
                 type: OVERWRITE_TYPE_ROLE,
                 allow: TEAM_ALLOW.toString(),
-                deny: "0",
+                deny: '0',
               },
             ]
           : []),
@@ -250,14 +269,14 @@ export function createPrivateProjectChannel(name: string, setup: DiscordSetup): 
 
 export function grantChannelAccess(channelId: string, userId: string): Promise<void> {
   return discord(`/channels/${channelId}/permissions/${userId}`, {
-    method: "PUT",
-    body: JSON.stringify({ type: OVERWRITE_TYPE_MEMBER, allow: TEAM_ALLOW.toString(), deny: "0" }),
+    method: 'PUT',
+    body: JSON.stringify({ type: OVERWRITE_TYPE_MEMBER, allow: TEAM_ALLOW.toString(), deny: '0' }),
   });
 }
 
 export async function revokeChannelAccess(channelId: string, userId: string): Promise<void> {
   try {
-    await discord(`/channels/${channelId}/permissions/${userId}`, { method: "DELETE" });
+    await discord(`/channels/${channelId}/permissions/${userId}`, { method: 'DELETE' });
   } catch (error) {
     // Already gone is the outcome we wanted
     if (!(error instanceof DiscordError && error.status === 404)) throw error;
@@ -265,9 +284,13 @@ export async function revokeChannelAccess(channelId: string, userId: string): Pr
 }
 
 /** Posts a message, pinging only the users listed */
-export function sendMessage(channelId: string, content: string, mentionUserIds: string[] = []): Promise<void> {
+export function sendMessage(
+  channelId: string,
+  content: string,
+  mentionUserIds: string[] = []
+): Promise<void> {
   return discord(`/channels/${channelId}/messages`, {
-    method: "POST",
+    method: 'POST',
     body: JSON.stringify({ content, allowed_mentions: { users: mentionUserIds } }),
   });
 }

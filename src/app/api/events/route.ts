@@ -1,10 +1,10 @@
-import { NextRequest, NextResponse } from "next/server";
-import { checkInToEvent, getUpcomingEvents } from "@/lib/server/calendar";
-import { errorResponse, HttpError } from "@/lib/server/httpErrors";
-import { requireUser } from "@/lib/server/requestAuth";
+import { NextRequest, NextResponse } from 'next/server';
+import { checkInToEvent, getUpcomingEvents } from '@/lib/server/calendar';
+import { errorResponse, HttpError } from '@/lib/server/httpErrors';
+import { requireUser } from '@/lib/server/requestAuth';
 
 // Reads the clock and the calendar, so it can't be worked out at build time
-export const dynamic = "force-dynamic";
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
     const uid = await requireUser(request);
     const body = await request.json().catch(() => ({}));
 
-    if (body?.action !== "checkIn") throw new HttpError(400, "Unknown action");
+    if (body?.action !== 'checkIn') throw new HttpError(400, 'Unknown action');
 
     return NextResponse.json(await checkInToEvent(uid, body.eventId));
   } catch (error) {

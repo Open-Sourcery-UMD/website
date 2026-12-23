@@ -50,14 +50,25 @@ export const GradientBox: FC<Props> = ({ title, text, color, link, label, icon, 
           className="absolute right-5 top-5 rounded-full transition-transform duration-200 hover:scale-110"
           style={{ color: deep }}
         >
-          <HiInformationCircle size={34} aria-hidden className="drop-shadow-[0_2px_4px_rgba(31,32,51,0.18)]" />
+          <HiInformationCircle
+            size={34}
+            aria-hidden
+            className="drop-shadow-[0_2px_4px_rgba(31,32,51,0.18)]"
+          />
         </Link>
       )}
 
       <div className="flex h-full flex-col">
         {/* Kept clear of the info icon */}
         <div className={`mb-4 flex items-center ${info ? 'pr-10' : ''}`}>
-          {icon && <div className="cta-chip mr-4 rounded-full p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]" style={{ color: deep }}>{icon}</div>}
+          {icon && (
+            <div
+              className="cta-chip mr-4 rounded-full p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]"
+              style={{ color: deep }}
+            >
+              {icon}
+            </div>
+          )}
           <h3 className="text-2xl font-bold text-graphite">{title}</h3>
         </div>
 

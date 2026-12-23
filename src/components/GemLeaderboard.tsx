@@ -86,13 +86,17 @@ function MedalRow({ entry, rank }: { entry: LeaderboardEntry; rank: number }) {
           className={`medal grid place-items-center font-display font-bold ${
             first ? 'h-12 w-12 text-xl' : 'h-10 w-10 text-lg'
           }`}
-          style={{ '--metal': medal.metal, '--glow': medal.glow, color: medal.ink } as CSSProperties}
+          style={
+            { '--metal': medal.metal, '--glow': medal.glow, color: medal.ink } as CSSProperties
+          }
         >
           <span className="relative z-10">{rank + 1}</span>
         </div>
       </div>
 
-      <p className={`min-w-0 flex-1 truncate font-semibold text-graphite ${first ? 'text-lg' : ''}`}>
+      <p
+        className={`min-w-0 flex-1 truncate font-semibold text-graphite ${first ? 'text-lg' : ''}`}
+      >
         {entry.firstName} {entry.lastName}
       </p>
 

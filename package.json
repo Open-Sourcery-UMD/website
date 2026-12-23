@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "prepare": "husky"
   },
   "dependencies": {
     "firebase": "^12.8.0",
@@ -26,9 +27,15 @@
     "autoprefixer": "^10.4.24",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.6",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0",
     "postcss": "^8.5.6",
+    "prettier": "^3.10.3",
     "tailwindcss": "^3.4.19",
     "tsx": "^4.21.0",
     "typescript": "^5"
+  },
+  "lint-staged": {
+    "*.{js,mjs,jsx,ts,tsx,json,yml,yaml,css,md}": "prettier --write"
   }
 }

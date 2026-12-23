@@ -1,8 +1,8 @@
 // Channel access is only removed when someone leaves, and roles only by the daily
 // sync. Imports are relative because tsx runs this too.
-import { FieldValue } from "firebase-admin/firestore";
-import { adminDb } from "./firebaseAdmin";
-import { sendEmail } from "../emailService";
+import { FieldValue } from 'firebase-admin/firestore';
+import { adminDb } from './firebaseAdmin';
+import { sendEmail } from '../emailService';
 import {
   addRole,
   channelNameFor,
@@ -18,7 +18,7 @@ import {
   normalizeDiscordUsername,
   revokeChannelAccess,
   sendMessage,
-} from "../discordApi";
+} from '../discordApi';
 
 // Don't email the same person an invite more than once a day
 const INVITE_EMAIL_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -37,7 +37,9 @@ export async function ensureProjectChannel(
   leadDiscordId: string | null
 ): Promise<{ channelId: string; memberIdsWithAccess: Set<string>; created: boolean }> {
   const memberOverwrites = (overwrites: { id: string; type: number }[] = []) =>
-    new Set(overwrites.filter((overwrite) => overwrite.type === 1).map((overwrite) => overwrite.id));
+    new Set(
+      overwrites.filter((overwrite) => overwrite.type === 1).map((overwrite) => overwrite.id)
+    );
 
   if (project.discordChannelId) {
     const channel = await getChannel(project.discordChannelId);
@@ -54,7 +56,9 @@ export async function ensureProjectChannel(
   const name = channelNameFor(project.repositoryName);
   const existing = setup.channels.find(
     (channel) =>
-      channel.type === 0 && channel.parent_id === setup.developmentCategoryId && channel.name === name
+      channel.type === 0 &&
+      channel.parent_id === setup.developmentCategoryId &&
+      channel.name === name
   );
 
   const channel = existing ?? (await createPrivateProjectChannel(name, setup));
@@ -70,7 +74,7 @@ export async function ensureProjectChannel(
     update.discordMemberIds = [leadDiscordId];
   }
 
-  await adminDb().collection("projects").doc(project.id).update(update);
+  await adminDb().collection('projects').doc(project.id).update(update);
   return { channelId: channel.id, memberIdsWithAccess, created: !existing };
 }
 
@@ -92,7 +96,7 @@ export async function syncProjectChannel(
 
   if (granted.length > 0) {
     await adminDb()
-      .collection("projects")
+      .collection('projects')
       .doc(project.id)
       .update({ discordMemberIds: FieldValue.arrayUnion(...granted) });
   }
@@ -103,15 +107,15 @@ export async function syncProjectChannel(
 async function readProject(
   projectId: string
 ): Promise<(ChannelProject & { pointOfContact?: string; description: string }) | null> {
-  const snapshot = await adminDb().collection("projects").doc(projectId).get();
+  const snapshot = await adminDb().collection('projects').doc(projectId).get();
   if (!snapshot.exists) return null;
   const data = snapshot.data()!;
   return {
     id: snapshot.id,
-    projectName: data.projectName || "",
-    repositoryName: data.repositoryName || "",
+    projectName: data.projectName || '',
+    repositoryName: data.repositoryName || '',
     // The repository's own description where there is one, as the site shows it
-    description: data.repositoryDescription || data.description || "",
+    description: data.repositoryDescription || data.description || '',
     discordChannelId: data.discordChannelId,
     discordMemberIds: data.discordMemberIds,
     pointOfContact: data.pointOfContact,
@@ -122,8 +126,8 @@ async function readProject(
 const ALERT_DESCRIPTION_LIMIT = 500;
 
 function quotedDescription(description: string): string {
-  const text = description.replace(/\s+/g, " ").trim();
-  if (!text) return "";
+  const text = description.replace(/\s+/g, ' ').trim();
+  if (!text) return '';
 
   const shortened =
     text.length > ALERT_DESCRIPTION_LIMIT
@@ -135,13 +139,16 @@ function quotedDescription(description: string): string {
 
 async function discordIdOfUser(uid: string | undefined): Promise<string | null> {
   if (!uid) return null;
-  const profile = await adminDb().collection("users").doc(uid).get();
+  const profile = await adminDb().collection('users').doc(uid).get();
   const member = await findMemberByUsername(profile.data()?.discordUsername);
   return member?.user.id ?? null;
 }
 
 /** False if they aren't in the server, null if it couldn't be checked */
-export async function addToProjectChannel(projectId: string, discordUsername: string): Promise<boolean | null> {
+export async function addToProjectChannel(
+  projectId: string,
+  discordUsername: string
+): Promise<boolean | null> {
   if (!isDiscordConfigured()) return null;
 
   const [project, member] = await Promise.all([
@@ -152,19 +159,24 @@ export async function addToProjectChannel(projectId: string, discordUsername: st
   if (!member) return false;
 
   const setup = await getDiscordSetup();
-  const leadDiscordId = project.discordChannelId ? null : await discordIdOfUser(project.pointOfContact);
+  const leadDiscordId = project.discordChannelId
+    ? null
+    : await discordIdOfUser(project.pointOfContact);
   const { channelId } = await ensureProjectChannel(project, setup, leadDiscordId);
 
   await grantChannelAccess(channelId, member.user.id);
   await adminDb()
-    .collection("projects")
+    .collection('projects')
     .doc(projectId)
     .update({ discordMemberIds: FieldValue.arrayUnion(member.user.id) });
   return true;
 }
 
 /** Someone left a project on the site: take them out of its channel */
-export async function removeFromProjectChannel(projectId: string, discordUsername: string): Promise<void> {
+export async function removeFromProjectChannel(
+  projectId: string,
+  discordUsername: string
+): Promise<void> {
   if (!isDiscordConfigured()) return;
 
   const [project, member] = await Promise.all([
@@ -175,7 +187,7 @@ export async function removeFromProjectChannel(projectId: string, discordUsernam
 
   await revokeChannelAccess(project.discordChannelId, member.user.id);
   await adminDb()
-    .collection("projects")
+    .collection('projects')
     .doc(projectId)
     .update({ discordMemberIds: FieldValue.arrayRemove(member.user.id) });
 }
@@ -189,17 +201,17 @@ export async function launchProjectOnDiscord(projectId: string): Promise<void> {
   const [setup, leadProfile] = await Promise.all([
     getDiscordSetup(),
     project.pointOfContact
-      ? adminDb().collection("users").doc(project.pointOfContact).get()
+      ? adminDb().collection('users').doc(project.pointOfContact).get()
       : Promise.resolve(null),
   ]);
-  const leadUsername: string = leadProfile?.data()?.discordUsername || "";
+  const leadUsername: string = leadProfile?.data()?.discordUsername || '';
   const lead = await findMemberByUsername(leadUsername);
 
   await ensureProjectChannel(project, setup, lead?.user.id ?? null);
   if (lead) await grantRolesTo(lead, true);
 
   if (!setup.projectUpdatesChannelId) {
-    console.warn("No #project-updates channel found; skipping the new project announcement");
+    console.warn('No #project-updates channel found; skipping the new project announcement');
     return;
   }
 
@@ -207,7 +219,7 @@ export async function launchProjectOnDiscord(projectId: string): Promise<void> {
     ? `<@${lead.user.id}>`
     : leadUsername
       ? `@${normalizeDiscordUsername(leadUsername)}`
-      : "A new Lead Developer";
+      : 'A new Lead Developer';
 
   await sendMessage(
     setup.projectUpdatesChannelId,
@@ -222,9 +234,7 @@ async function grantRolesTo(member: DiscordMember, isLead: boolean): Promise<voi
   const setup = await getDiscordSetup();
   const held = new Set(member.roles);
 
-  const wanted = isLead
-    ? [setup.leadRoleId, setup.developerRoleId]
-    : [setup.developerRoleId];
+  const wanted = isLead ? [setup.leadRoleId, setup.developerRoleId] : [setup.developerRoleId];
 
   await Promise.all(
     wanted.filter((roleId) => !held.has(roleId)).map((roleId) => addRole(member.user.id, roleId))
@@ -237,7 +247,7 @@ export async function grantProjectRoles(
 ): Promise<void> {
   if (!isDiscordConfigured()) return;
 
-  const member = await findMemberByUsername(discordUsername || "");
+  const member = await findMemberByUsername(discordUsername || '');
   if (!member) return;
 
   await grantRolesTo(member, isLead);
@@ -253,7 +263,7 @@ export async function inviteToServerIfNeeded(uid: string): Promise<DiscordInvite
   const unknown = { inServer: null, inviteUrl: DISCORD_INVITE_URL };
   if (!isDiscordConfigured()) return unknown;
 
-  const profileRef = adminDb().collection("users").doc(uid);
+  const profileRef = adminDb().collection('users').doc(uid);
   const profile = (await profileRef.get()).data();
   if (!profile) return unknown;
 
@@ -265,8 +275,8 @@ export async function inviteToServerIfNeeded(uid: string): Promise<DiscordInvite
   if (profile.email && Date.now() - lastSent > INVITE_EMAIL_INTERVAL_MS) {
     await sendEmail(
       [profile.email],
-      "Join the Open Sourcery Discord",
-      `Hi ${profile.firstName || "there"},\n\n` +
+      'Join the Open Sourcery Discord',
+      `Hi ${profile.firstName || 'there'},\n\n` +
         `Welcome to Open Sourcery! Most of our conversation happens on Discord: project ` +
         `channels, questions, and announcements. Join the server here:\n\n` +
         `${DISCORD_INVITE_URL}\n\n` +

@@ -1,10 +1,8 @@
-import { adminAuth } from "./firebaseAdmin";
-import { HttpError } from "./httpErrors";
+import { adminAuth } from './firebaseAdmin';
+import { HttpError } from './httpErrors';
 
 function getBearerToken(request: Request): string | null {
-  const match = (request.headers.get("authorization") || "").match(
-    /^Bearer\s+(.+)$/i
-  );
+  const match = (request.headers.get('authorization') || '').match(/^Bearer\s+(.+)$/i);
   return match ? match[1] : null;
 }
 
@@ -12,7 +10,7 @@ function getBearerToken(request: Request): string | null {
 export async function requireUser(request: Request): Promise<string> {
   const token = getBearerToken(request);
   if (!token) {
-    throw new HttpError(401, "You need to be signed in to do that.");
+    throw new HttpError(401, 'You need to be signed in to do that.');
   }
 
   // Resolved outside the try so a missing server credential surfaces as a
@@ -23,18 +21,15 @@ export async function requireUser(request: Request): Promise<string> {
     const decoded = await auth.verifyIdToken(token, true);
     return decoded.uid;
   } catch {
-    throw new HttpError(401, "Your session has expired. Please sign in again.");
+    throw new HttpError(401, 'Your session has expired. Please sign in again.');
   }
 }
 
 /** For irreversible actions: the password was entered minutes ago */
-export async function requireRecentSignIn(
-  request: Request,
-  maxAgeSeconds = 300
-): Promise<string> {
+export async function requireRecentSignIn(request: Request, maxAgeSeconds = 300): Promise<string> {
   const token = getBearerToken(request);
   if (!token) {
-    throw new HttpError(401, "You need to be signed in to do that.");
+    throw new HttpError(401, 'You need to be signed in to do that.');
   }
 
   const auth = adminAuth();
@@ -43,11 +38,11 @@ export async function requireRecentSignIn(
   try {
     decoded = await auth.verifyIdToken(token, true);
   } catch {
-    throw new HttpError(401, "Your session has expired. Please sign in again.");
+    throw new HttpError(401, 'Your session has expired. Please sign in again.');
   }
 
   if (Date.now() / 1000 - decoded.auth_time > maxAgeSeconds) {
-    throw new HttpError(401, "Please confirm your password again.");
+    throw new HttpError(401, 'Please confirm your password again.');
   }
   return decoded.uid;
 }

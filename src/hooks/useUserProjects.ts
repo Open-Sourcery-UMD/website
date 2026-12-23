@@ -63,16 +63,9 @@ export function useUserProjects(): UseUserProjectsResult {
         const pending = new Set(
           userProjects
             .filter((project) => {
-              const { collaborators, pendingInvitees } = getRepositoryMembers(
-                snapshot,
-                project
-              );
-              const isCollaborator = collaborators.some(
-                (member) => member.toLowerCase() === login
-              );
-              const isInvited = pendingInvitees.some(
-                (member) => member.toLowerCase() === login
-              );
+              const { collaborators, pendingInvitees } = getRepositoryMembers(snapshot, project);
+              const isCollaborator = collaborators.some((member) => member.toLowerCase() === login);
+              const isInvited = pendingInvitees.some((member) => member.toLowerCase() === login);
               return isInvited && !isCollaborator;
             })
             .map((project) => project.id)

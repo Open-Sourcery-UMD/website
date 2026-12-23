@@ -1,5 +1,5 @@
-import type { Timestamp } from "firebase/firestore";
-import { CalendarEvent } from "./events";
+import type { Timestamp } from 'firebase/firestore';
+import { CalendarEvent } from './events';
 
 export interface User {
   email: string;

@@ -1,6 +1,6 @@
-"use client";
+'use client';
 
-import { useState } from "react";
+import { useState } from 'react';
 
 interface TextareaQuestionProps {
   question: string;
@@ -25,15 +25,15 @@ const TextareaQuestion: React.FC<TextareaQuestionProps> = ({
   value,
   onChange,
 }) => {
-  const [internalInput, setInternalInput] = useState("");
-  const [error, setError] = useState("");
+  const [internalInput, setInternalInput] = useState('');
+  const [error, setError] = useState('');
 
   const isControlled = value !== undefined;
   const inputValue = isControlled ? value : internalInput;
 
   function runValidators() {
     if (isRequired && inputValue.length === 0) {
-      setError("This question is required.");
+      setError('This question is required.');
       return;
     }
 
@@ -50,7 +50,7 @@ const TextareaQuestion: React.FC<TextareaQuestionProps> = ({
       }
     }
 
-    setError("");
+    setError('');
   }
 
   const handleChange = (newValue: string) => {
@@ -65,11 +65,12 @@ const TextareaQuestion: React.FC<TextareaQuestionProps> = ({
     <div className="flex flex-col mb-10 text-black">
       <label className="relative text-m">
         <div className="flex">
-          {question}{isRequired && <span className="text-red-600">&nbsp;*</span>}
+          {question}
+          {isRequired && <span className="text-red-600">&nbsp;*</span>}
         </div>
 
         <textarea
-          className={`mt-1 w-full p-2 rounded-xl border-2 resize-y max-h-64 ${error ? "border-red-500" : "border-gray-300"}`}
+          className={`mt-1 w-full p-2 rounded-xl border-2 resize-y max-h-64 ${error ? 'border-red-500' : 'border-gray-300'}`}
           value={inputValue}
           placeholder={placeholder}
           maxLength={maxLength}
@@ -79,9 +80,7 @@ const TextareaQuestion: React.FC<TextareaQuestionProps> = ({
         />
 
         <div className="flex justify-between mt-1">
-          <p className="text-red-600 text-xs">
-            {error}
-          </p>
+          <p className="text-red-600 text-xs">{error}</p>
           <p className="text-gray-600 text-xs">
             {inputValue.length} / {maxLength}
           </p>

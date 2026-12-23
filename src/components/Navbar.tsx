@@ -9,24 +9,21 @@ import NavDropdown from './NavDropdown';
 import NavbarIcon from './NavbarIcon';
 
 export const navigationItems = [
-  { name: 'Home',
-    color: 'white',
-    link: '/' },
-  { name: 'About',
-    color: 'white',
-    link: '/about' },
-  { name: 'Projects',
+  { name: 'Home', color: 'white', link: '/' },
+  { name: 'About', color: 'white', link: '/about' },
+  {
+    name: 'Projects',
     color: 'white',
     subItems: [
       { name: 'Start a project', link: '/project-proposal-form' },
-      { name: 'Join a project', link: '/our-projects'}
+      { name: 'Join a project', link: '/our-projects' },
     ],
   },
   {
     name: 'Gems',
     color: 'green',
     link: '/gems',
-  }
+  },
 ];
 
 function Navbar() {
@@ -60,9 +57,7 @@ function Navbar() {
     if (pathname !== '/') return;
 
     event.preventDefault();
-    const prefersReducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
   };

@@ -13,11 +13,7 @@ interface EventCheckinModalProps {
   onCheckedIn: (attended: CalendarEvent) => void;
 }
 
-export default function EventCheckinModal({
-  event,
-  onClose,
-  onCheckedIn,
-}: EventCheckinModalProps) {
+export default function EventCheckinModal({ event, onClose, onCheckedIn }: EventCheckinModalProps) {
   // The page behind stays put while this is open
   useBodyScrollLock(true);
 

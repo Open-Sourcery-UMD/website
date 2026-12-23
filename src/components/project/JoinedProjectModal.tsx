@@ -74,7 +74,9 @@ export default function JoinedProjectModal({
         className="surface max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl p-6"
         onClick={(event) => event.stopPropagation()}
       >
-        <h2 id="joined-title" className="text-2xl font-bold text-graphite">You&apos;re on the team! 🎉</h2>
+        <h2 id="joined-title" className="text-2xl font-bold text-graphite">
+          You&apos;re on the team! 🎉
+        </h2>
         <p className="mb-5 text-graphite-soft">
           You joined <span className="font-semibold text-graphite">{projectName}</span> as a
           Developer. Here&apos;s what&apos;s next:
@@ -83,9 +85,8 @@ export default function JoinedProjectModal({
         <ol className="mb-5 space-y-3.5">
           {invited ? (
             <Step number={1} title="Accept your GitHub invitation">
-              An invite to the{' '}
-              <span className="font-medium text-graphite">{repositoryName}</span> repository is on
-              its way. Check your email, including spam.
+              An invite to the <span className="font-medium text-graphite">{repositoryName}</span>{' '}
+              repository is on its way. Check your email, including spam.
             </Step>
           ) : (
             <Step number={1} title="Look around the repository">
@@ -106,8 +107,8 @@ export default function JoinedProjectModal({
             {addedToChannel ? (
               <>
                 You have the Developer role, and the{' '}
-                <span className="font-medium text-graphite">#{repositoryName}</span> channel is yours to
-                use.
+                <span className="font-medium text-graphite">#{repositoryName}</span> channel is
+                yours to use.
               </>
             ) : addedToChannel === null ? (
               // Not the same as not being in the server: we don't know
@@ -137,7 +138,8 @@ export default function JoinedProjectModal({
                   Settings
                 </Link>
                 ) and you&apos;ll get the Developer role and{' '}
-                <span className="font-medium text-graphite">#{repositoryName}</span> channel access within a day.
+                <span className="font-medium text-graphite">#{repositoryName}</span> channel access
+                within a day.
               </>
             )}
           </Step>
@@ -156,10 +158,7 @@ export default function JoinedProjectModal({
           </Step>
         </ol>
 
-        <button
-          onClick={onClose}
-          className="y2k-button w-full px-4 py-3 font-semibold text-white"
-        >
+        <button onClick={onClose} className="y2k-button w-full px-4 py-3 font-semibold text-white">
           Got it
         </button>
       </div>

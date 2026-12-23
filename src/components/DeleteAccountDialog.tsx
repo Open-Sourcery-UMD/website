@@ -58,9 +58,9 @@ export default function DeleteAccountDialog({ onClose }: { onClose: () => void }
           Delete your account?
         </h3>
         <p className="text-sm text-gray-600 mb-4">
-          This permanently deletes your profile and gems, and removes you from your
-          project&apos;s GitHub repository. A project you lead with nobody else on it will be
-          archived. Enter your password to confirm.
+          This permanently deletes your profile and gems, and removes you from your project&apos;s
+          GitHub repository. A project you lead with nobody else on it will be archived. Enter your
+          password to confirm.
         </p>
 
         <label className="block text-sm font-medium text-black mb-1" htmlFor="delete-password">

@@ -1,6 +1,6 @@
-"use client";
+'use client';
 
-import { useState } from "react";
+import { useState } from 'react';
 
 interface SliderQuestionProps {
   question: string;
@@ -18,13 +18,13 @@ const SliderQuestion: React.FC<SliderQuestionProps> = ({
   onChange,
 }) => {
   const [internalValue, setInternalValue] = useState<number>(Math.round((minimum + maximum) / 2));
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
 
   const isControlled = controlledValue !== undefined;
   const value = isControlled ? controlledValue : internalValue;
 
   function runValidators() {
-    setError("");
+    setError('');
   }
 
   const percentage = ((value - minimum) / (maximum - minimum)) * 100;
@@ -32,9 +32,7 @@ const SliderQuestion: React.FC<SliderQuestionProps> = ({
   return (
     <div className="flex flex-col mb-10 text-black">
       <div className="relative">
-        <div className="flex text-m">
-          {question}
-        </div>
+        <div className="flex text-m">{question}</div>
 
         <div className="mt-4">
           {/* Slider Container */}
@@ -59,20 +57,14 @@ const SliderQuestion: React.FC<SliderQuestionProps> = ({
 
           {/* Value Display */}
           <div className="mt-4 flex justify-between items-center">
-            <span className="text-sm text-gray-600">
-              {minimum}
-            </span>
+            <span className="text-sm text-gray-600">{minimum}</span>
             <div className="text-center">
-              <div className="text-2xl font-semibold text-ycs-blue">
-                {value}
-              </div>
+              <div className="text-2xl font-semibold text-ycs-blue">{value}</div>
               <div className="text-xs text-gray-500">
                 {minimum} - {maximum}
               </div>
             </div>
-            <span className="text-sm text-gray-600">
-              {maximum}
-            </span>
+            <span className="text-sm text-gray-600">{maximum}</span>
           </div>
 
           {/* Progress Indicator */}
@@ -84,9 +76,7 @@ const SliderQuestion: React.FC<SliderQuestionProps> = ({
           </div>
         </div>
 
-        <p className="mt-2 text-red-600 text-xs">
-          {error}
-        </p>
+        <p className="mt-2 text-red-600 text-xs">{error}</p>
       </div>
     </div>
   );

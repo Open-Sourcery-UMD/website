@@ -1,9 +1,9 @@
-import { adminDb } from "../src/lib/server/firebaseAdmin";
+import { adminDb } from '../src/lib/server/firebaseAdmin';
 import {
   getOrganizationRepositories,
   getRepositoryMembership,
   RepositoryMembership,
-} from "../src/lib/githubApi";
+} from '../src/lib/githubApi';
 import {
   addRole,
   channelNameFor,
@@ -12,14 +12,14 @@ import {
   listGuildMembers,
   normalizeDiscordUsername,
   removeRole,
-} from "../src/lib/discordApi";
-import { ChannelProject, syncProjectChannel } from "../src/lib/server/discordSync";
-import { followRepositoryRenames } from "../src/lib/server/repositoryNames";
+} from '../src/lib/discordApi';
+import { ChannelProject, syncProjectChannel } from '../src/lib/server/discordSync';
+import { followRepositoryRenames } from '../src/lib/server/repositoryNames';
 
 /** Pass --dry-run to only print what would change */
 
-const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || "Open-Sourcery-UMD";
-const DRY_RUN = process.argv.includes("--dry-run");
+const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || 'Open-Sourcery-UMD';
+const DRY_RUN = process.argv.includes('--dry-run');
 
 /** Discord's permission errors, in terms of what to change in the server */
 function explain(error: unknown): string {
@@ -28,13 +28,16 @@ function explain(error: unknown): string {
     return "the bot can't see this channel. Give its role View Channel in the channel's permissions.";
   }
   if (message.includes('"code": 50013')) {
-    return "the bot is missing a permission here (View Channel, Manage Channels or Manage Permissions). " + message;
+    return (
+      'the bot is missing a permission here (View Channel, Manage Channels or Manage Permissions). ' +
+      message
+    );
   }
   return message;
 }
 
 async function main() {
-  console.log(DRY_RUN ? "Mode: DRY RUN (no changes)\n" : "Mode: APPLY\n");
+  console.log(DRY_RUN ? 'Mode: DRY RUN (no changes)\n' : 'Mode: APPLY\n');
 
   // A project under its repository's old name would look like it had none, and
   // its team would lose their roles
@@ -43,8 +46,8 @@ async function main() {
 
   const db = adminDb();
   const [projectsSnapshot, usersSnapshot, orgRepos, setup, guildMembers] = await Promise.all([
-    db.collection("projects").get(),
-    db.collection("users").select("gitHubUsername", "discordUsername").get(),
+    db.collection('projects').get(),
+    db.collection('users').select('gitHubUsername', 'discordUsername').get(),
     getOrganizationRepositories(GITHUB_ORG),
     getDiscordSetup(),
     listGuildMembers(),
@@ -62,7 +65,7 @@ async function main() {
   const unmatched: string[] = [];
   for (const doc of usersSnapshot.docs) {
     const { gitHubUsername, discordUsername } = doc.data();
-    const login = (gitHubUsername || "").trim().toLowerCase();
+    const login = (gitHubUsername || '').trim().toLowerCase();
     if (login) uidByLogin.set(login, doc.id);
 
     const username = normalizeDiscordUsername(discordUsername);
@@ -86,7 +89,7 @@ async function main() {
     }))
     .filter(
       (project) =>
-        project.status !== "ARCHIVED" &&
+        project.status !== 'ARCHIVED' &&
         project.repositoryName &&
         validRepos.has(String(project.repositoryName).toLowerCase())
     );
@@ -96,15 +99,18 @@ async function main() {
       getRepositoryMembership(GITHUB_ORG, project.repositoryName, { fresh: true })
     )
   );
-  const complete = memberships.every((result) => result.status === "fulfilled");
+  const complete = memberships.every((result) => result.status === 'fulfilled');
 
   const leadIds = new Set<string>();
   const developerIds = new Set<string>();
 
   for (const [index, project] of listed.entries()) {
     const result = memberships[index];
-    if (result.status === "rejected") {
-      console.error(`Couldn't read members of ${project.repositoryName}; skipping its channel`, result.reason);
+    if (result.status === 'rejected') {
+      console.error(
+        `Couldn't read members of ${project.repositoryName}; skipping its channel`,
+        result.reason
+      );
       continue;
     }
     const members: RepositoryMembership = result.value;
@@ -131,10 +137,12 @@ async function main() {
       const existing = setup.channels.find(
         (channel) =>
           channel.id === project.discordChannelId ||
-          (channel.type === 0 && channel.parent_id === setup.developmentCategoryId && channel.name === name)
+          (channel.type === 0 &&
+            channel.parent_id === setup.developmentCategoryId &&
+            channel.name === name)
       );
       console.log(
-        `#${name}: ${existing ? `would use existing #${existing.name}` : "would create a new private channel"}, ` +
+        `#${name}: ${existing ? `would use existing #${existing.name}` : 'would create a new private channel'}, ` +
           `up to ${toAdd} to add`
       );
       continue;
@@ -154,7 +162,7 @@ async function main() {
         leadDiscordId
       );
       console.log(
-        `#${project.repositoryName}: ${outcome.created ? "created, " : ""}${outcome.granted.length} added`
+        `#${project.repositoryName}: ${outcome.created ? 'created, ' : ''}${outcome.granted.length} added`
       );
     } catch (error) {
       console.error(`Channel sync failed for ${project.repositoryName}: ${explain(error)}`);
@@ -170,8 +178,8 @@ async function main() {
     const has = new Set(member.roles);
 
     const changes: [boolean, string, string][] = [
-      [leadIds.has(id), setup.leadRoleId, "Lead Developers"],
-      [developerIds.has(id), setup.developerRoleId, "Developers"],
+      [leadIds.has(id), setup.leadRoleId, 'Lead Developers'],
+      [developerIds.has(id), setup.developerRoleId, 'Developers'],
     ];
 
     for (const [shouldHave, roleId, roleName] of changes) {
@@ -189,7 +197,7 @@ async function main() {
   }
 
   console.log(
-    `\nRoles: ${added} added, ${removed} removed${complete ? "" : " (removals skipped: incomplete membership data)"}.`
+    `\nRoles: ${added} added, ${removed} removed${complete ? '' : ' (removals skipped: incomplete membership data)'}.`
   );
   if (unmatched.length > 0) {
     // A count only: workflow logs may be public, and these are students' handles
@@ -198,6 +206,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error("Discord sync failed:", error);
+  console.error('Discord sync failed:', error);
   process.exit(1);
 });

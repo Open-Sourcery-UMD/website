@@ -13,16 +13,8 @@ import { formatYearRange, Project } from '@data';
 import { useAuth } from '@context/AuthContext';
 import { useUserProjects } from '@hooks/useUserProjects';
 import { SectionContainer } from '@components/Container';
-import {
-  getProjectById,
-  getProjectTeamMembers,
-  ProjectTeamMember,
-} from '@/lib/projectService';
-import {
-  ActivityItem,
-  getProjectOverview,
-  ProjectOverview,
-} from '@/lib/githubService';
+import { getProjectById, getProjectTeamMembers, ProjectTeamMember } from '@/lib/projectService';
+import { ActivityItem, getProjectOverview, ProjectOverview } from '@/lib/githubService';
 import ProjectSettingsModal from './ProjectSettingsModal';
 
 const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || 'Open-Sourcery-UMD';
@@ -69,9 +61,7 @@ const Card = ({
 }) => (
   <div className="surface rounded-2xl p-5 flex flex-col">
     <div className="flex items-center justify-between mb-4">
-      <h3 className="text-sm font-semibold uppercase tracking-wide text-graphite-soft">
-        {title}
-      </h3>
+      <h3 className="text-sm font-semibold uppercase tracking-wide text-graphite-soft">{title}</h3>
       {action}
     </div>
     {children}
@@ -84,11 +74,7 @@ const EmptyRow = ({ text }: { text: string }) => (
 
 const ActivityRow = ({ item }: { item: ActivityItem }) => {
   const closed = item.state === 'closed';
-  const dotColor = item.merged
-    ? 'text-purple-400'
-    : closed
-      ? 'text-red-400'
-      : 'text-green-400';
+  const dotColor = item.merged ? 'text-purple-400' : closed ? 'text-red-400' : 'text-green-400';
 
   return (
     <a
@@ -126,9 +112,7 @@ const ActivityCard = ({
 }) => {
   const allOpen = items.filter((item) => item.state === 'open');
   const open = allOpen.slice(0, MAX_OPEN);
-  const closed = items
-    .filter((item) => item.state === 'closed')
-    .slice(0, MAX_CLOSED);
+  const closed = items.filter((item) => item.state === 'closed').slice(0, MAX_CLOSED);
 
   return (
     <Card
@@ -281,10 +265,7 @@ interface ProjectSectionProps {
   viewerPending: boolean;
 }
 
-const ProjectSection = ({
-  initialProject,
-  viewerPending,
-}: ProjectSectionProps) => {
+const ProjectSection = ({ initialProject, viewerPending }: ProjectSectionProps) => {
   const { firebaseUser } = useAuth();
 
   const [project, setProject] = useState<Project>(initialProject);
@@ -293,26 +274,23 @@ const ProjectSection = ({
   const [loading, setLoading] = useState(true);
   const [showSettings, setShowSettings] = useState(false);
 
-  const loadDetails = useCallback(
-    async (current: Project) => {
-      setLoading(true);
-      try {
-        // The roster and the GitHub data are independent, so fetch in parallel
-        const [fetchedMembers, fetchedOverview] = await Promise.all([
-          getProjectTeamMembers(current),
-          getProjectOverview(current.repositoryName),
-        ]);
+  const loadDetails = useCallback(async (current: Project) => {
+    setLoading(true);
+    try {
+      // The roster and the GitHub data are independent, so fetch in parallel
+      const [fetchedMembers, fetchedOverview] = await Promise.all([
+        getProjectTeamMembers(current),
+        getProjectOverview(current.repositoryName),
+      ]);
 
-        setMembers(fetchedMembers);
-        setOverview(fetchedOverview);
-      } catch (error) {
-        console.error(`Error loading project ${current.projectName}:`, error);
-      } finally {
-        setLoading(false);
-      }
-    },
-    []
-  );
+      setMembers(fetchedMembers);
+      setOverview(fetchedOverview);
+    } catch (error) {
+      console.error(`Error loading project ${current.projectName}:`, error);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     setProject(initialProject);
@@ -330,19 +308,15 @@ const ProjectSection = ({
     setMembers(updatedMembers);
   };
 
-  const isLead =
-    Boolean(project.pointOfContact) &&
-    project.pointOfContact === firebaseUser?.uid;
+  const isLead = Boolean(project.pointOfContact) && project.pointOfContact === firebaseUser?.uid;
 
   const repository = overview?.repository ?? null;
-  const repoUrl =
-    repository?.url || `https://github.com/${GITHUB_ORG}/${project.repositoryName}`;
+  const repoUrl = repository?.url || `https://github.com/${GITHUB_ORG}/${project.repositoryName}`;
 
   return (
     <>
       <h2 className="text-3xl md:text-4xl font-semibold text-graphite mb-6">
-        Your Project:{' '}
-        <span className="text-spell-gradient">&apos;{project.projectName}&apos;</span>
+        Your Project: <span className="text-spell-gradient">&apos;{project.projectName}&apos;</span>
       </h2>
 
       {viewerPending && (
@@ -380,9 +354,7 @@ const ProjectSection = ({
                   {repository?.forks ?? 0}
                 </span>
                 {repository?.language && (
-                  <span className="text-sm text-graphite-mute">
-                    {repository.language}
-                  </span>
+                  <span className="text-sm text-graphite-mute">{repository.language}</span>
                 )}
                 {project.status === 'ARCHIVED' && (
                   <span className="px-2 py-0.5 rounded-full bg-graphite/[0.06] text-graphite-soft text-[10px] font-semibold uppercase tracking-wide">
@@ -394,8 +366,8 @@ const ProjectSection = ({
                 {repository?.description || project.description}
               </p>
               <p className="text-xs text-graphite-mute mt-1">
-                {formatYearRange(project.yearRange[0], project.yearRange[1])} ·{' '}
-                {members.length}/{project.maxTeamSize} developers
+                {formatYearRange(project.yearRange[0], project.yearRange[1])} · {members.length}/
+                {project.maxTeamSize} developers
               </p>
             </div>
 

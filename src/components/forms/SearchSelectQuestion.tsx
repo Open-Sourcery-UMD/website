@@ -1,6 +1,6 @@
-"use client";
+'use client';
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from 'react';
 
 interface SearchSelectQuestionProps {
   question: string;
@@ -21,10 +21,10 @@ const SearchSelectQuestion: React.FC<SearchSelectQuestionProps> = ({
   value,
   onChange,
 }) => {
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState('');
   const [internalSelected, setInternalSelected] = useState<string[]>([]);
   const [filteredOptions, setFilteredOptions] = useState<string[]>(options.sort());
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -33,17 +33,16 @@ const SearchSelectQuestion: React.FC<SearchSelectQuestionProps> = ({
 
   useEffect(() => {
     const filtered = options.filter(
-      (option) =>
-        option.toLowerCase().includes(input.toLowerCase()) &&
-        !selected.includes(option)
+      (option) => option.toLowerCase().includes(input.toLowerCase()) && !selected.includes(option)
     );
     setFilteredOptions(filtered);
   }, [input, options, selected]);
 
   function handleSelectOption(option: string) {
-    const newSelected = selected.length < maxSelected && !selected.includes(option)
-      ? [...selected, option]
-      : selected;
+    const newSelected =
+      selected.length < maxSelected && !selected.includes(option)
+        ? [...selected, option]
+        : selected;
 
     if (isControlled) {
       onChange?.(newSelected);
@@ -51,7 +50,7 @@ const SearchSelectQuestion: React.FC<SearchSelectQuestionProps> = ({
       setInternalSelected(newSelected);
     }
 
-    setInput("");
+    setInput('');
     setShowSuggestions(false);
   }
 
@@ -66,7 +65,7 @@ const SearchSelectQuestion: React.FC<SearchSelectQuestionProps> = ({
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key !== "Enter") return;
+    if (e.key !== 'Enter') return;
 
     // Never submits the form from here: they're still picking. And with
     // nothing typed, the first option isn't one they asked for.
@@ -76,17 +75,15 @@ const SearchSelectQuestion: React.FC<SearchSelectQuestionProps> = ({
 
   function runValidators() {
     if (selected.length < minSelected) {
-      setError(`Please select at least ${minSelected} item${minSelected !== 1 ? "s" : ""}.`);
+      setError(`Please select at least ${minSelected} item${minSelected !== 1 ? 's' : ''}.`);
     } else {
-      setError("");
+      setError('');
     }
   }
 
   const isSuggestionsDisabled = selected.length >= maxSelected;
   const placeholderText =
-    minSelected > 0 && selected.length === 0
-      ? `Select at least ${minSelected}`
-      : placeholder;
+    minSelected > 0 && selected.length === 0 ? `Select at least ${minSelected}` : placeholder;
 
   return (
     <div className="flex flex-col mb-10 text-black">
@@ -100,7 +97,7 @@ const SearchSelectQuestion: React.FC<SearchSelectQuestionProps> = ({
           ref={inputRef}
           type="text"
           className={`mt-1 p-2 rounded-xl border-2 w-full ${
-            error ? "border-red-500" : "border-gray-300"
+            error ? 'border-red-500' : 'border-gray-300'
           }`}
           placeholder={placeholderText}
           value={input}
@@ -114,14 +111,13 @@ const SearchSelectQuestion: React.FC<SearchSelectQuestionProps> = ({
             runValidators();
           }}
           onKeyDown={handleKeyDown}
-          disabled={isSuggestionsDisabled && selected.length === 0 && input === ""}
+          disabled={isSuggestionsDisabled && selected.length === 0 && input === ''}
         />
 
         {/* Suggestions Dropdown */}
         {showSuggestions && !isSuggestionsDisabled && (
           <div className="absolute top-15 left-0 right-0 z-20">
             <div className="bg-white/95 backdrop-blur-md border border-gray-200 rounded-2xl shadow-xl max-h-56 overflow-y-auto">
-
               {filteredOptions.length > 0 ? (
                 filteredOptions.map((option) => (
                   <button
@@ -148,7 +144,6 @@ const SearchSelectQuestion: React.FC<SearchSelectQuestionProps> = ({
           </div>
         )}
 
-
         {/* Selected Bubbles */}
         {selected.length > 0 && (
           <div className="flex flex-wrap gap-2 mt-3">
@@ -171,9 +166,7 @@ const SearchSelectQuestion: React.FC<SearchSelectQuestionProps> = ({
           </div>
         )}
 
-        <p className="mt-2 text-red-600 text-xs">
-          {error}
-        </p>
+        <p className="mt-2 text-red-600 text-xs">{error}</p>
       </div>
     </div>
   );

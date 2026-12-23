@@ -76,10 +76,7 @@ export default function OurProjectsPage({ semester }: { semester: string }) {
     try {
       // Both load before rendering so cards don't pop a lead in a moment
       // later, and in parallel since neither needs the other
-      const [data, projectLeads] = await Promise.all([
-        getFirestoreProjects(),
-        getProjectLeads(),
-      ]);
+      const [data, projectLeads] = await Promise.all([getFirestoreProjects(), getProjectLeads()]);
 
       setProjects(sortForDisplay(data));
       setLeads(projectLeads);
@@ -99,9 +96,7 @@ export default function OurProjectsPage({ semester }: { semester: string }) {
   const myProjectIds = new Set(myProjects.map((project) => project.id));
 
   // Loaded early so the settings modal opens without a wait
-  const ledProjectId = projects.find(
-    (project) => project.pointOfContact === firebaseUser?.uid
-  )?.id;
+  const ledProjectId = projects.find((project) => project.pointOfContact === firebaseUser?.uid)?.id;
   useEffect(() => {
     const led = projects.find((project) => project.id === ledProjectId);
     if (!led) {
@@ -218,12 +213,11 @@ export default function OurProjectsPage({ semester }: { semester: string }) {
   return (
     <PageContainer>
       <SectionContainer>
-        <h1 className="text-4xl md:text-6xl font-semibold mb-4 text-blue-600">
-          Our Projects
-        </h1>
+        <h1 className="text-4xl md:text-6xl font-semibold mb-4 text-blue-600">Our Projects</h1>
         <p className="mb-6 text-black">
-          Every active Open Sourcery project for {semester}, launched and led by our members.
-          Find one matching your skills and interests, and join a team as a Developer to start contributing today.
+          Every active Open Sourcery project for {semester}, launched and led by our members. Find
+          one matching your skills and interests, and join a team as a Developer to start
+          contributing today.
         </p>
 
         {!loading && !isSignedIn && (
@@ -277,33 +271,36 @@ export default function OurProjectsPage({ semester }: { semester: string }) {
             >
               Accept it
             </a>{' '}
-            to start contributing, or decline it if you&apos;d rather join a different project.
-            You can&apos;t join another project until you respond.
+            to start contributing, or decline it if you&apos;d rather join a different project. You
+            can&apos;t join another project until you respond.
           </div>
         )}
 
-        {isSignedIn && !loadingMembership && myProjects.length === 0 && pendingProposals.length > 0 && (
-          <div className="mb-6 p-4 bg-yellow-100 border border-yellow-400 text-yellow-800 rounded">
-            Your proposal &apos;{pendingProposals[0].projectName}&apos; is awaiting review, so you
-            can&apos;t join another project while it&apos;s pending. If you&apos;d rather join an
-            existing team, you can withdraw it in{' '}
-            <Link href="/settings" className="underline font-medium">
-              Settings
-            </Link>
-            .
-          </div>
-        )}
+        {isSignedIn &&
+          !loadingMembership &&
+          myProjects.length === 0 &&
+          pendingProposals.length > 0 && (
+            <div className="mb-6 p-4 bg-yellow-100 border border-yellow-400 text-yellow-800 rounded">
+              Your proposal &apos;{pendingProposals[0].projectName}&apos; is awaiting review, so you
+              can&apos;t join another project while it&apos;s pending. If you&apos;d rather join an
+              existing team, you can withdraw it in{' '}
+              <Link href="/settings" className="underline font-medium">
+                Settings
+              </Link>
+              .
+            </div>
+          )}
 
         {isSignedIn &&
           !loadingMembership &&
           membershipIncomplete &&
           myProjects.length === 0 &&
           pendingProposals.length === 0 && (
-          <div className="mb-6 p-4 bg-yellow-100 border border-yellow-400 text-yellow-800 rounded">
-            We couldn&apos;t verify your current project membership with GitHub, so joining is
-            temporarily unavailable. Please refresh the page in a moment.
-          </div>
-        )}
+            <div className="mb-6 p-4 bg-yellow-100 border border-yellow-400 text-yellow-800 rounded">
+              We couldn&apos;t verify your current project membership with GitHub, so joining is
+              temporarily unavailable. Please refresh the page in a moment.
+            </div>
+          )}
 
         {loadingProjects ? (
           <p className="text-graphite-soft">Loading projects...</p>

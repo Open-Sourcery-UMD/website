@@ -40,10 +40,7 @@ export default function GemsPage({ semester }: { semester: string }) {
   }, [firebaseUser?.uid, authLoading]);
 
   const totalPages = Math.ceil(actions.length / ITEMS_PER_PAGE);
-  const paginatedActions = actions.slice(
-    page * ITEMS_PER_PAGE,
-    (page + 1) * ITEMS_PER_PAGE
-  );
+  const paginatedActions = actions.slice(page * ITEMS_PER_PAGE, (page + 1) * ITEMS_PER_PAGE);
 
   return (
     <PageContainer>
@@ -51,9 +48,9 @@ export default function GemsPage({ semester }: { semester: string }) {
         <h1 className="text-blue-600 text-5xl md:text-7xl font-bold mb-4">Gems</h1>
         <p className="mb-10 text-black">
           Gems are how Open Sourcery celebrates members who show up and contribute. Earn them by
-          attending our events and making contributions to open-source projects, then see how
-          you stack up on the leaderboard. Counts reset every semester, so everyone starts fresh
-          in {semester}.
+          attending our events and making contributions to open-source projects, then see how you
+          stack up on the leaderboard. Counts reset every semester, so everyone starts fresh in{' '}
+          {semester}.
         </p>
         {/* Gem Count Section */}
         {firebaseUser && emailVerified && (
@@ -132,16 +129,15 @@ export default function GemsPage({ semester }: { semester: string }) {
               ⚠️ Verify your email to see your gems
             </p>
             <p className="text-yellow-700 text-sm">
-              Please verify your email address to unlock and view your gem count. You&apos;ll be able to track your progress once your email is verified.
+              Please verify your email address to unlock and view your gem count. You&apos;ll be
+              able to track your progress once your email is verified.
             </p>
           </div>
         )}
 
         {/* Top Performers Leaderboard */}
         <div className="mb-16">
-          <h2 className="text-graphite text-3xl md:text-4xl font-bold mb-8">
-            Leaderboard
-          </h2>
+          <h2 className="text-graphite text-3xl md:text-4xl font-bold mb-8">Leaderboard</h2>
           <GemLeaderboard semester={semester} />
         </div>
 
@@ -156,39 +152,75 @@ export default function GemsPage({ semester }: { semester: string }) {
             <h3 className="text-graphite text-2xl font-bold mb-6">Attend events</h3>
             <ul className="text-black space-y-3 mb-8 flex-grow">
               <li className="flex items-start gap-3">
-                <span className="font-display text-ycs-green font-bold mt-0.5">+{GEM_VALUES.specialEvent}</span>
+                <span className="font-display text-ycs-green font-bold mt-0.5">
+                  +{GEM_VALUES.specialEvent}
+                </span>
                 <span>Earn {GEM_VALUES.specialEvent} Gems for attending Hack Sessions or GBMs</span>
               </li>
               <li className="flex items-start gap-3">
-                <span className="font-display text-ycs-green font-bold">+{GEM_VALUES.otherEvent}</span>
-                <span>Earn {GEM_VALUES.otherEvent} Gems for other events (social events, workshops, etc.)</span>
+                <span className="font-display text-ycs-green font-bold">
+                  +{GEM_VALUES.otherEvent}
+                </span>
+                <span>
+                  Earn {GEM_VALUES.otherEvent} Gems for other events (social events, workshops,
+                  etc.)
+                </span>
               </li>
             </ul>
           </div>
 
           {/* Right Card - Blue - Open Source Contributions */}
           <div className="bg-white/70 shadow-card bg-gradient-to-br from-pastel-sky/60 to-transparent border-l-4 border-azure rounded-2xl p-8 flex flex-col">
-            <h3 className="text-graphite text-2xl font-bold mb-6">Make open-source contributions</h3>
+            <h3 className="text-graphite text-2xl font-bold mb-6">
+              Make open-source contributions
+            </h3>
             <ul className="text-black space-y-3 flex-grow">
               <li className="flex items-start gap-3">
-                <span className="font-display text-ycs-blue font-bold mt-0.5">+{GEM_VALUES.issueInOwnProject}</span>
-                <span>Earn {GEM_VALUES.issueInOwnProject} Gems for opening an issue in your project</span>
+                <span className="font-display text-ycs-blue font-bold mt-0.5">
+                  +{GEM_VALUES.issueInOwnProject}
+                </span>
+                <span>
+                  Earn {GEM_VALUES.issueInOwnProject} Gems for opening an issue in your project
+                </span>
               </li>
               <li className="flex items-start gap-3">
-                <span className="font-display text-ycs-blue font-bold mt-0.5">+{GEM_VALUES.reviewOnTeammatePR}</span>
-                <span>Earn {GEM_VALUES.reviewOnTeammatePR} Gems for reviewing a teammate&apos;s pull request</span>
+                <span className="font-display text-ycs-blue font-bold mt-0.5">
+                  +{GEM_VALUES.reviewOnTeammatePR}
+                </span>
+                <span>
+                  Earn {GEM_VALUES.reviewOnTeammatePR} Gems for reviewing a teammate&apos;s pull
+                  request
+                </span>
               </li>
               <li className="flex items-start gap-3">
-                <span className="font-display text-ycs-blue font-bold mt-0.5">+{GEM_VALUES.prIntoOwnProject}</span>
-                <span>Earn {GEM_VALUES.prIntoOwnProject} Gems for creating a pull request that gets merged into your project</span>
+                <span className="font-display text-ycs-blue font-bold mt-0.5">
+                  +{GEM_VALUES.prIntoOwnProject}
+                </span>
+                <span>
+                  Earn {GEM_VALUES.prIntoOwnProject} Gems for creating a pull request that gets
+                  merged into your project
+                </span>
               </li>
               <li className="flex items-start gap-3">
-                <span className="font-display text-ycs-blue font-bold mt-0.5">+{GEM_VALUES.prIntoOtherProject}</span>
-                <span>Earn {GEM_VALUES.prIntoOtherProject} Gems for creating a pull request that gets merged into another Open Sourcery project</span>
+                <span className="font-display text-ycs-blue font-bold mt-0.5">
+                  +{GEM_VALUES.prIntoOtherProject}
+                </span>
+                <span>
+                  Earn {GEM_VALUES.prIntoOtherProject} Gems for creating a pull request that gets
+                  merged into another Open Sourcery project
+                </span>
               </li>
               <li className="flex items-start gap-3">
-                <span className="font-display text-ycs-blue font-bold mt-0.5">+{PUBLIC_REPO_PR_TIERS[0].gems}</span>
-                <span>Earn {PUBLIC_REPO_PR_TIERS[0].gems} Gems for creating a pull request that gets merged into a public repository (outside Open Sourcery); your first {PUBLIC_REPO_PR_TIERS[0].count} of the semester, then {PUBLIC_REPO_PR_TIERS[1].gems} each for the next {PUBLIC_REPO_PR_TIERS[1].count} and {PUBLIC_REPO_PR_TIERS[2].gems} after that</span>
+                <span className="font-display text-ycs-blue font-bold mt-0.5">
+                  +{PUBLIC_REPO_PR_TIERS[0].gems}
+                </span>
+                <span>
+                  Earn {PUBLIC_REPO_PR_TIERS[0].gems} Gems for creating a pull request that gets
+                  merged into a public repository (outside Open Sourcery); your first{' '}
+                  {PUBLIC_REPO_PR_TIERS[0].count} of the semester, then{' '}
+                  {PUBLIC_REPO_PR_TIERS[1].gems} each for the next {PUBLIC_REPO_PR_TIERS[1].count}{' '}
+                  and {PUBLIC_REPO_PR_TIERS[2].gems} after that
+                </span>
               </li>
             </ul>
           </div>

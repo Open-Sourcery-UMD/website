@@ -32,8 +32,7 @@ export default function SiteBackground() {
       <div
         className="absolute top-[52rem] left-[8%] h-[40rem] w-[40rem] rounded-full animate-drift"
         style={{
-          background:
-            'radial-gradient(circle, rgba(150,214,245,0.55) 0%, transparent 68%)',
+          background: 'radial-gradient(circle, rgba(150,214,245,0.55) 0%, transparent 68%)',
           filter: 'blur(44px)',
         }}
       />
@@ -42,8 +41,7 @@ export default function SiteBackground() {
       <div
         className="absolute bottom-[-18rem] right-[14%] h-[38rem] w-[38rem] rounded-full animate-drift-slow"
         style={{
-          background:
-            'radial-gradient(circle, rgba(160,226,228,0.5) 0%, transparent 68%)',
+          background: 'radial-gradient(circle, rgba(160,226,228,0.5) 0%, transparent 68%)',
           filter: 'blur(44px)',
         }}
       />
@@ -55,10 +53,8 @@ export default function SiteBackground() {
           backgroundImage:
             'linear-gradient(rgba(31,32,51,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(31,32,51,0.045) 1px, transparent 1px)',
           backgroundSize: '72px 72px',
-          maskImage:
-            'radial-gradient(ellipse 100% 60% at 50% 0%, #000 30%, transparent 75%)',
-          WebkitMaskImage:
-            'radial-gradient(ellipse 100% 60% at 50% 0%, #000 30%, transparent 75%)',
+          maskImage: 'radial-gradient(ellipse 100% 60% at 50% 0%, #000 30%, transparent 75%)',
+          WebkitMaskImage: 'radial-gradient(ellipse 100% 60% at 50% 0%, #000 30%, transparent 75%)',
         }}
       />
 

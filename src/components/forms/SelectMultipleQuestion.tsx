@@ -1,6 +1,6 @@
-"use client";
+'use client';
 
-import { useState } from "react";
+import { useState } from 'react';
 
 interface SelectMultipleQuestionProps {
   question: string;
@@ -20,7 +20,7 @@ const SelectMultipleQuestion: React.FC<SelectMultipleQuestionProps> = ({
   onChange,
 }) => {
   const [internalSelected, setInternalSelected] = useState<string[]>([]);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
 
   const isControlled = value !== undefined;
   const selected = isControlled ? value : internalSelected;
@@ -29,8 +29,8 @@ const SelectMultipleQuestion: React.FC<SelectMultipleQuestionProps> = ({
     const newSelected = selected.includes(option)
       ? selected.filter((s) => s !== option)
       : selected.length < maxSelected
-      ? [...selected, option]
-      : selected;
+        ? [...selected, option]
+        : selected;
 
     if (isControlled) {
       onChange?.(newSelected);
@@ -41,7 +41,7 @@ const SelectMultipleQuestion: React.FC<SelectMultipleQuestionProps> = ({
 
   function runValidators() {
     // No custom validation required - component manages state internally
-    setError("");
+    setError('');
   }
 
   const isMaxReached = selected.length >= maxSelected;
@@ -67,12 +67,12 @@ const SelectMultipleQuestion: React.FC<SelectMultipleQuestionProps> = ({
                 onBlur={runValidators}
                 disabled={isDisabled}
                 className={`w-4 h-4 ${
-                  isDisabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
+                  isDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
                 }`}
               />
               <label
                 htmlFor={`${question}-${option}`}
-                className={`ml-3 ${isDisabled ? "opacity-50 cursor-not-allowed text-gray-500" : "cursor-pointer"}`}
+                className={`ml-3 ${isDisabled ? 'opacity-50 cursor-not-allowed text-gray-500' : 'cursor-pointer'}`}
               >
                 {option}
               </label>
