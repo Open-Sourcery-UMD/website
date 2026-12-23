@@ -1,9 +1,5 @@
 'use client';
 
-/**
- * Client-side Discord checks, through /api/discord (which holds the bot).
- */
-
 export interface DiscordUsernameCheck {
   /** False when Discord couldn't be asked - callers should accept the name */
   checked: boolean;

@@ -33,9 +33,6 @@ const FooterIcon: React.FC<FooterIconProps> = (props: FooterIconProps) => {
   );
 };
 
-// Each service's own colours: a manila-envelope brown for mail, Discord's
-// blurple, GitHub's near-black, Instagram's corner-lit gradient and
-// LinkedIn's blue
 const FILLS = {
   email: 'linear-gradient(135deg, #b3855a 0%, #7a5433 100%)',
   discord: 'linear-gradient(135deg, #7984f5 0%, #5865f2 100%)',

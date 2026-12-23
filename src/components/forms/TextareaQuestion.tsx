@@ -37,7 +37,7 @@ const TextareaQuestion: React.FC<TextareaQuestionProps> = ({
       return;
     }
 
-    if (minLength > 0 && inputValue.length > 0 && inputValue.length < minLength) {
+    if (minLength > 0 && inputValue.length > 0 && inputValue.trim().length < minLength) {
       setError(`Must be at least ${minLength} characters.`);
       return;
     }
@@ -65,7 +65,7 @@ const TextareaQuestion: React.FC<TextareaQuestionProps> = ({
     <div className="flex flex-col mb-10 text-black">
       <label className="relative text-m">
         <div className="flex">
-          {question}{isRequired && <span className="text-red-400">&nbsp;*</span>}
+          {question}{isRequired && <span className="text-red-600">&nbsp;*</span>}
         </div>
 
         <textarea
@@ -79,10 +79,10 @@ const TextareaQuestion: React.FC<TextareaQuestionProps> = ({
         />
 
         <div className="flex justify-between mt-1">
-          <p className="text-red-400 text-xs">
+          <p className="text-red-600 text-xs">
             {error}
           </p>
-          <p className="text-gray-400 text-xs">
+          <p className="text-gray-600 text-xs">
             {inputValue.length} / {maxLength}
           </p>
         </div>

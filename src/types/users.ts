@@ -1,3 +1,4 @@
+import type { Timestamp } from "firebase/firestore";
 import { CalendarEvent } from "./events";
 
 export interface User {
@@ -11,5 +12,5 @@ export interface User {
   preferredTopics: string[];
   eventsAttended: CalendarEvent[];
   emailVerified?: boolean;
-  lastVerificationEmailSent?: Date;
+  lastVerificationEmailSent?: Timestamp;
 }

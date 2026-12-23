@@ -30,7 +30,7 @@ const config: Config = {
         azure: '#0071bc',
         'ycs-pink': '#90c8ff',
         'ycs-blue': '#0071BC',
-        'ycs-green': '#39A393',
+        'ycs-green': '#53ca61',
         'sparkle-gold': '#FFD700',
       },
       boxShadow: {

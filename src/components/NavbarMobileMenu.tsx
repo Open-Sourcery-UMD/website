@@ -5,12 +5,9 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { HiOutlineCog, HiOutlineUser } from 'react-icons/hi';
 import { useAuth } from '@context/AuthContext';
+import { useEscapeKey } from '@hooks/useEscapeKey';
 import { navigationItems } from './Navbar';
-
-const ACCOUNT_ITEMS = [
-  { name: 'Sign Up', link: '/sign-up' },
-  { name: 'Log In', link: '/log-in' },
-];
+import { ACCOUNT_ITEMS } from './NavbarIcon';
 
 export const NavbarMobileMenu = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -18,6 +15,7 @@ export const NavbarMobileMenu = () => {
   const { firebaseUser, loading } = useAuth();
 
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const openButtonRef = useRef<HTMLButtonElement | null>(null);
 
   // The drawer is portalled to the body, which can only happen once mounted
   const [isMounted, setIsMounted] = useState(false);
@@ -32,6 +30,12 @@ export const NavbarMobileMenu = () => {
     setIsMobileMenuOpen(false);
     setActiveDropdown(null);
   };
+
+  // Focus goes back to the button, or it would be left inside a hidden drawer
+  useEscapeKey(isMobileMenuOpen, () => {
+    closeMenu();
+    openButtonRef.current?.focus();
+  });
 
   const toggleDropdown = (name: string) => {
     setActiveDropdown((prev) => (prev === name ? null : name));
@@ -53,6 +57,7 @@ export const NavbarMobileMenu = () => {
     <div>
       {/* Hamburger */}
       <button
+        ref={openButtonRef}
         onClick={toggleMobileMenu}
         aria-label="Open menu"
         aria-expanded={isMobileMenuOpen}
@@ -63,18 +68,14 @@ export const NavbarMobileMenu = () => {
         <span className="block h-[2px] w-6 rounded-full bg-graphite" />
       </button>
 
-      {/*
-        Portalled to the body on purpose. The navbar carries a backdrop-filter,
-        which makes it the containing block for fixed descendants - left in
-        place, the drawer's h-full resolved to the navbar's height and
-        collapsed to a sliver with its contents spilling out.
-      */}
+      {/* Portalled: the navbar's backdrop-filter would contain a fixed child */}
       {isMounted &&
         createPortal(
           <div
             ref={menuRef}
-            className={`surface fixed top-0 right-0 z-50 flex h-full w-[min(20rem,82vw)] flex-col rounded-l-3xl transition-transform duration-500 ${
-              isMobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
+            className={`surface fixed top-0 right-0 z-50 flex h-full w-[min(20rem,82vw)] flex-col rounded-l-3xl transition-[transform,visibility] duration-500 ${
+              // Hidden once it has slid away, so its links can't be tabbed to
+              isMobileMenuOpen ? 'translate-x-0' : 'invisible translate-x-full'
             }`}
           >
             {/* Close Button */}
@@ -129,11 +130,6 @@ export const NavbarMobileMenu = () => {
                 </li>
               ))}
 
-              {/*
-                Account, laid out like the other items rather than reusing the
-                desktop icon and its hover menu: signed out it expands Sign Up
-                and Log In in place, like Projects does
-              */}
               {!loading && (
                 <li className="mt-2 flex flex-col border-t border-black/10 pt-6">
                   {firebaseUser ? (

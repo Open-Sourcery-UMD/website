@@ -8,9 +8,7 @@ import {
   getDoc,
   getDocs,
   query,
-  setDoc,
   where,
-  Timestamp,
 } from 'firebase/firestore';
 import { Project } from '@/data';
 import {
@@ -21,7 +19,7 @@ import {
 import { authorizedFetch, postAuthorized } from './apiClient';
 // Type-only, so none of the server code reaches the browser bundle
 import type { LeadProfile, TeamMember } from './server/profiles';
-import type { JoinDiscordStatus } from './server/memberActions';
+import type { JoinResult } from './server/memberActions';
 
 export type ProjectLead = LeadProfile;
 export type ProjectTeamMember = TeamMember;
@@ -39,65 +37,27 @@ function toProject(id: string, data: DocumentData): Project {
   } as Project;
 }
 
-/**
- * Converts a project name to a valid GitHub repository name
- * Format: lowercase, hyphens instead of spaces
- */
-function deriveRepositoryName(projectName: string): string {
-  return projectName.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+/** What the proposal form asks for */
+export type ProjectProposal = Pick<
+  Project,
+  | 'projectName'
+  | 'description'
+  | 'yearRange'
+  | 'technologiesUsed'
+  | 'technologiesRequired'
+  | 'topics'
+  | 'maxTeamSize'
+>;
+
+export async function proposeProject(proposal: ProjectProposal): Promise<void> {
+  await postAuthorized('/api/projects', { action: 'propose', proposal });
 }
 
-/**
- * Creates a new project proposal and stores it in Firestore
- */
-export async function createProjectProposal(
-  uid: string,
-  projectData: Partial<Project>
-): Promise<string> {
-  try {
-    // Validate required fields
-    if (!projectData.projectName || !projectData.description) {
-      throw new Error('Project name and description are required');
-    }
-
-    // A proposal awaiting review is already a commitment to lead a project
-    const [pendingProposal] = await getPendingProposals(uid);
-    if (pendingProposal) {
-      throw new Error(
-        `Your proposal "${pendingProposal.projectName}" is already awaiting review.`
-      );
-    }
-
-    // Derive repository name from project name
-    const repositoryName = deriveRepositoryName(projectData.projectName);
-
-    // Create project document
-    const projectDoc = {
-      ...projectData,
-      repositoryName,
-      pointOfContact: uid,
-      createdAt: Timestamp.now(),
-      currentTeamSize: 1, // Creator is first team member
-      status: 'PROPOSED',
-    };
-
-    // Add to Firestore
-    const projectsRef = collection(db, PROJECTS_COLLECTION);
-    const docRef = doc(projectsRef);
-    await setDoc(docRef, projectDoc);
-
-    return docRef.id;
-  } catch (error) {
-    console.error('Error creating project proposal:', error);
-    throw error;
-  }
+/** Throws, with what's wrong, unless the name is free for a new project */
+export async function checkProjectName(name: string): Promise<void> {
+  await postAuthorized('/api/projects', { action: 'checkName', name });
 }
 
-/**
- * Every project on the Our Projects page: not archived, and backed by a
- * repository in the GitHub org. Team sizes are live from GitHub, falling back
- * to the stored count for any repository GitHub couldn't answer for.
- */
 export async function getFirestoreProjects(): Promise<Project[]> {
   const [snapshot, orgRepos] = await Promise.all([
     getDocs(collection(db, PROJECTS_COLLECTION)),
@@ -134,9 +94,6 @@ export async function getFirestoreProjects(): Promise<Project[]> {
   return projects.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 }
 
-/**
- * Fetches a single project by ID
- */
 export async function getProjectById(projectId: string): Promise<Project | null> {
   try {
     const projectsRef = collection(db, PROJECTS_COLLECTION);
@@ -154,25 +111,11 @@ export async function getProjectById(projectId: string): Promise<Project | null>
   }
 }
 
-/**
- * Fetches every project straight from Firestore.
- *
- * No GitHub validation or team-size refresh, so it's cheap enough to use as
- * the basis for membership lookups.
- */
 async function getAllProjects(): Promise<Project[]> {
   const snapshot = await getDocs(collection(db, PROJECTS_COLLECTION));
   return snapshot.docs.map((docSnap) => toProject(docSnap.id, docSnap.data()));
 }
 
-/**
- * A snapshot of who is on which project.
- *
- * Membership is never stored on the user: someone is on a project exactly
- * when their GitHub username has direct access to (or a pending invitation
- * for) the project's repository. Everything that asks "which project is this
- * person on?" goes through a snapshot like this one.
- */
 interface ProjectMembership {
   projects: Project[];
   membership: Record<string, RepositoryMembership>;
@@ -186,12 +129,7 @@ function normalizeLogin(login: string): string {
   return login.trim().toLowerCase();
 }
 
-/**
- * Loads every project together with who has access to its repository.
- *
- * Pass `fresh` when acting on the answer (e.g. before a join), so the check
- * isn't served from the server's short-lived cache.
- */
+/** Pass `fresh` before acting on the answer */
 export async function loadProjectMembership(
   options: { fresh?: boolean } = {}
 ): Promise<ProjectMembership> {
@@ -205,9 +143,6 @@ export async function loadProjectMembership(
   return { projects, membership, failedRepos: failed };
 }
 
-/**
- * Gets the members of one project's repository from a membership snapshot
- */
 export function getRepositoryMembers(
   snapshot: ProjectMembership,
   project: Project
@@ -215,13 +150,7 @@ export function getRepositoryMembers(
   return snapshot.membership[project.repositoryName] ?? NO_MEMBERS;
 }
 
-/**
- * Gets every project a GitHub user is on.
- *
- * Usually zero or one - the site never lets anyone join a second project -
- * but access granted directly on GitHub can put someone on several, and then
- * they're treated as a member of all of them.
- */
+/** Usually one, but access granted on GitHub can put someone on several */
 export function getProjectsForUser(
   snapshot: ProjectMembership,
   gitHubUsername: string
@@ -237,13 +166,6 @@ export function getProjectsForUser(
   });
 }
 
-/**
- * Fetches the lead developer (point of contact) of each project, keyed by
- * project id.
- *
- * Profiles are owner-only in Firestore, so this comes from the server, which
- * returns just the contact fields. Public, so no session is needed.
- */
 export async function getProjectLeads(): Promise<Map<string, ProjectLead>> {
   try {
     const response = await fetch('/api/profiles?action=leads');
@@ -257,14 +179,6 @@ export async function getProjectLeads(): Promise<Map<string, ProjectLead>> {
   }
 }
 
-/**
- * The user's project proposals that are still awaiting review - normally at
- * most one.
- *
- * A pending proposal is a commitment to lead that project once the board
- * creates its repository, so it blocks joining another project (enforced by
- * the server) and submitting another proposal.
- */
 export async function getPendingProposals(uid: string): Promise<Project[]> {
   if (!uid) return [];
 
@@ -278,43 +192,19 @@ export async function getPendingProposals(uid: string): Promise<Project[]> {
     .filter((project) => project.status === 'PROPOSED');
 }
 
-/**
- * Joins a project as the signed-in user.
- *
- * The server does all the checking - verified email, not already on a
- * project, no pending proposal, room on the team - and sends the repository
- * invitation that makes the user a member.
- */
-export async function joinProject(projectId: string): Promise<JoinDiscordStatus | null> {
-  const result = await postAuthorized<{ discord?: JoinDiscordStatus }>('/api/projects', {
-    action: 'join',
-    projectId,
-  });
-  return result.discord ?? null;
+export async function joinProject(projectId: string): Promise<JoinResult> {
+  return postAuthorized<JoinResult>('/api/projects', { action: 'join', projectId });
 }
 
-/**
- * Leaves a project as the signed-in user by revoking their repository access
- */
-export async function leaveProject(projectId: string): Promise<void> {
-  await postAuthorized('/api/projects', { action: 'leave', projectId });
+/** `archive` confirms a lone lead agreed to the project being archived */
+export async function leaveProject(projectId: string, archive: boolean): Promise<void> {
+  await postAuthorized('/api/projects', { action: 'leave', projectId, archive });
 }
 
-/**
- * Withdraws the signed-in user's proposal while it's still awaiting review
- */
 export async function withdrawProposal(projectId: string): Promise<void> {
   await postAuthorized('/api/projects', { action: 'withdrawProposal', projectId });
 }
 
-/**
- * Fetches everyone on a project: lead first, then active members, then anyone
- * whose invitation is still pending.
- *
- * The roster carries teammates' contact details, and profiles are owner-only
- * in Firestore, so the server assembles it - and only for the project's own
- * members.
- */
 export async function getProjectTeamMembers(
   project: Project
 ): Promise<ProjectTeamMember[]> {
@@ -329,12 +219,6 @@ export async function getProjectTeamMembers(
   }
 }
 
-/**
- * Updates the lead-editable details of a project.
- *
- * The server owns the rules: only the lead may call it, and team size are
- * held between the size of the team now and the size the proposal asked for.
- */
 export async function updateProjectDetails(
   projectId: string,
   details: {
@@ -347,12 +231,6 @@ export async function updateProjectDetails(
   await postAuthorized('/api/projects', { action: 'updateDetails', projectId, details });
 }
 
-/**
- * Hands the lead developer role to another member of the project.
- *
- * The server decides: it re-reads the roster, refuses anyone who isn't an
- * accepted member, and gives the new lead their Discord role.
- */
 export async function transferProjectLeadership(
   project: Project,
   newLeadUid: string

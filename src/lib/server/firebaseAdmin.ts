@@ -1,15 +1,9 @@
-/**
- * Server-only Firebase Admin access for API routes. Never import this from a
- * client component - it would pull firebase-admin into the browser bundle.
- */
+/** Never import this from a client component */
 import { App, cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 
-/**
- * Initialized lazily, so routes that never touch Firebase Admin (and
- * `next build`) don't require FIREBASE_SERVICE_ACCOUNT_KEY to be set.
- */
+/** Lazy, so `next build` doesn't need the service account key */
 function getAdminApp(): App {
   const existing = getApps()[0];
   if (existing) return existing;

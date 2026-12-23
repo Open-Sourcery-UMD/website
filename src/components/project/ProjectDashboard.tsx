@@ -31,10 +31,6 @@ const MAX_COMMITS = 5;
 const MAX_OPEN = 4;
 const MAX_CLOSED = 3;
 
-/**
- * Renders a timestamp as a short relative age, falling back to a date once
- * something is more than a month old.
- */
 function formatRelative(dateString: string | null): string {
   if (!dateString) return '';
 
@@ -53,7 +49,13 @@ function formatRelative(dateString: string | null): string {
   const days = Math.floor(hours / 24);
   if (days < 30) return `${days}d ago`;
 
-  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  // The year only when it isn't this one, where it would go without saying
+  const thisYear = date.getFullYear() === new Date().getFullYear();
+  return date.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    ...(!thisYear && { year: 'numeric' }),
+  });
 }
 
 const Card = ({
@@ -114,12 +116,16 @@ const ActivityCard = ({
   title,
   icon,
   items,
+  openCount,
 }: {
   title: string;
   icon: React.ReactNode;
   items: ActivityItem[];
+  /** Everything open on GitHub, if it could be counted */
+  openCount?: number;
 }) => {
-  const open = items.filter((item) => item.state === 'open').slice(0, MAX_OPEN);
+  const allOpen = items.filter((item) => item.state === 'open');
+  const open = allOpen.slice(0, MAX_OPEN);
   const closed = items
     .filter((item) => item.state === 'closed')
     .slice(0, MAX_CLOSED);
@@ -130,7 +136,7 @@ const ActivityCard = ({
       action={
         <span className="flex items-center gap-1 text-xs text-graphite-mute">
           {icon}
-          {open.length} open
+          {openCount ?? allOpen.length} open
         </span>
       }
     >
@@ -313,9 +319,6 @@ const ProjectSection = ({
     loadDetails(initialProject);
   }, [initialProject, loadDetails]);
 
-  // Edits and leadership transfers change the project document, and the
-  // roster's Lead badge is derived from it, so re-read both - together, and
-  // without the GitHub overview, which neither can change
   const handleSaved = async () => {
     const [updated, updatedMembers] = await Promise.all([
       getProjectById(project.id),
@@ -432,6 +435,7 @@ const ProjectSection = ({
                 title="Pull Requests"
                 icon={<FaCodeBranch size={11} />}
                 items={overview.pullRequests}
+                openCount={overview.openCounts?.pullRequests}
               />
             )}
             {overview && (
@@ -439,6 +443,7 @@ const ProjectSection = ({
                 title="Issues"
                 icon={<FaExclamationCircle size={11} />}
                 items={overview.issues}
+                openCount={overview.openCounts?.issues}
               />
             )}
           </div>
@@ -458,12 +463,6 @@ const ProjectSection = ({
   );
 };
 
-/**
- * One section per project the signed-in user is on.
- *
- * That's normally zero or one, but access granted directly on GitHub can put
- * someone on several projects, and each gets its own section.
- */
 const ProjectDashboard = () => {
   const { projects, pendingProjectIds, loading } = useUserProjects();
 

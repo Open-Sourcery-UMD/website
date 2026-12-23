@@ -84,7 +84,7 @@ const SliderQuestion: React.FC<SliderQuestionProps> = ({
           </div>
         </div>
 
-        <p className="mt-2 text-red-400 text-xs">
+        <p className="mt-2 text-red-600 text-xs">
           {error}
         </p>
       </div>

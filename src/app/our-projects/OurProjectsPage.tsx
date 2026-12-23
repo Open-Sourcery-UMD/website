@@ -2,13 +2,14 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { PageContainer, SectionContainer } from '@components/Container';
-import { DISCORD_INVITE_URL, leadCannotLeaveMessage, Project } from '@data';
+import { leavingProject, Project } from '@data';
 import { CardMembership, ProjectCard } from '@components/ProjectCard';
 import JoinedProjectModal from '@components/project/JoinedProjectModal';
 import ProjectSettingsModal from '@components/project/ProjectSettingsModal';
 import Link from 'next/link';
 import { useAuth } from '@context/AuthContext';
 import { useUserProjects } from '@hooks/useUserProjects';
+import { logInPath } from '@/lib/authRedirect';
 import {
   getFirestoreProjects,
   getProjectLeads,
@@ -21,10 +22,6 @@ import {
 
 const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || 'Open-Sourcery-UMD';
 
-/**
- * Most open slots first, so the teams looking for people lead. Ties go to the
- * smaller team, then to the project's name.
- */
 function sortForDisplay(projects: Project[]): Project[] {
   return [...projects].sort((projA, projB) => {
     const projASpotsRemaining = projA.maxTeamSize - projA.currentTeamSize;
@@ -38,15 +35,12 @@ function sortForDisplay(projects: Project[]): Project[] {
   });
 }
 
-/**
- * Every active project. Open to anyone - browsing doesn't need an account -
- * but joining requires signing in with a verified email.
- */
 export default function OurProjectsPage({ semester }: { semester: string }) {
   const { firebaseUser, firestoreUser, emailVerified, loading } = useAuth();
   const {
     projects: myProjects,
     pendingProjectIds,
+    soloProjectIds,
     pendingProposals,
     loading: loadingMembership,
     incomplete: membershipIncomplete,
@@ -59,11 +53,11 @@ export default function OurProjectsPage({ semester }: { semester: string }) {
   const [leads, setLeads] = useState<Map<string, ProjectLead>>(new Map());
   const [loadingProjects, setLoadingProjects] = useState(true);
   const [error, setError] = useState('');
+  // A refused join or leave, shown on the card it was asked for from: the top
+  // of the page is often out of sight by then
+  const [cardError, setCardError] = useState<{ projectId: string; message: string } | null>(null);
   const [joiningProjectId, setJoiningProjectId] = useState<string | null>(null);
   const [leavingProjectId, setLeavingProjectId] = useState<string | null>(null);
-  // Shown after a join when they couldn't be added to the project's Discord channel
-  // The lead's own project, opened from the gear on its card. Its roster is
-  // fetched on demand rather than for every card on the page.
   const [settingsFor, setSettingsFor] = useState<Project | null>(null);
   // The roster of the project this viewer leads, fetched once the list
   // arrives rather than when they click, so the modal opens at once
@@ -73,6 +67,7 @@ export default function OurProjectsPage({ semester }: { semester: string }) {
   const [joined, setJoined] = useState<{
     projectName: string;
     repositoryName: string;
+    invited: boolean;
     addedToChannel: boolean | null;
     inviteUrl: string;
   } | null>(null);
@@ -103,9 +98,7 @@ export default function OurProjectsPage({ semester }: { semester: string }) {
 
   const myProjectIds = new Set(myProjects.map((project) => project.id));
 
-  // Their own project's roster, read as soon as the list lands. The settings
-  // modal takes its team-spot bounds from it, and waiting for it on the click
-  // put a visible pause between the gear and the modal.
+  // Loaded early so the settings modal opens without a wait
   const ledProjectId = projects.find(
     (project) => project.pointOfContact === firebaseUser?.uid
   )?.id;
@@ -152,32 +145,35 @@ export default function OurProjectsPage({ semester }: { semester: string }) {
   const handleJoin = async (project: Project) => {
     if (!firebaseUser?.uid) return;
 
-    // Joining is a commitment: it's one project at a time, and it sends a
-    // GitHub invitation right away
+    // Joining is a commitment: it's one project at a time, and it gives them
+    // access on GitHub right away
     const confirmed = window.confirm(
-      `Join "${project.projectName}" as a Developer? You'll get an invitation to its ` +
+      `Join "${project.projectName}" as a Developer? You'll get access to its ` +
         `GitHub repository, and you can only be on one project at a time.`
     );
     if (!confirmed) return;
 
     setJoiningProjectId(project.id);
-    setError('');
+    setCardError(null);
     setJoined(null);
 
     try {
-      // The server re-checks every rule before sending the invitation
-      const discord = await joinProject(project.id);
+      // The server re-checks every rule before giving them access
+      const { invited, discord } = await joinProject(project.id);
       setJoined({
         projectName: project.projectName,
         repositoryName: project.repositoryName,
-        addedToChannel: discord?.addedToChannel ?? null,
-        inviteUrl: discord?.inviteUrl || DISCORD_INVITE_URL,
+        invited,
+        ...discord,
       });
       // Joining changes both membership and team sizes
       await Promise.all([refreshMembership({ fresh: true }), loadProjects()]);
     } catch (err) {
       console.error('Error joining project:', err);
-      setError(err instanceof Error ? err.message : 'Failed to join project.');
+      setCardError({
+        projectId: project.id,
+        message: err instanceof Error ? err.message : 'Failed to join project.',
+      });
       // A refused join can mean this page's view of membership was stale
       refreshMembership({ fresh: true });
     } finally {
@@ -185,33 +181,33 @@ export default function OurProjectsPage({ semester }: { semester: string }) {
     }
   };
 
-
-
   const handleLeave = async (project: Project) => {
     if (!firebaseUser?.uid) return;
 
     // Caught here too so a lead isn't asked to confirm something that can't happen
-    if (project.pointOfContact === firebaseUser.uid) {
-      window.alert(leadCannotLeaveMessage(project.projectName));
+    const leaving = leavingProject(project, {
+      isLead: project.pointOfContact === firebaseUser.uid,
+      isAlone: soloProjectIds.has(project.id),
+    });
+    if (!leaving.allowed) {
+      window.alert(leaving.message);
       return;
     }
-
-    const confirmed = window.confirm(
-      `Are you sure you want to leave "${project.projectName}"? ` +
-        `This removes your access to its GitHub repository.`
-    );
-    if (!confirmed) return;
+    if (!window.confirm(leaving.message)) return;
 
     setLeavingProjectId(project.id);
-    setError('');
+    setCardError(null);
 
     try {
-      await leaveProject(project.id);
+      await leaveProject(project.id, leaving.archives);
       // Leaving frees a spot and lifts the one-project block elsewhere
       await Promise.all([refreshMembership({ fresh: true }), loadProjects()]);
     } catch (err) {
       console.error('Error leaving project:', err);
-      setError(err instanceof Error ? err.message : 'Failed to leave project.');
+      setCardError({
+        projectId: project.id,
+        message: err instanceof Error ? err.message : 'Failed to leave project.',
+      });
     } finally {
       setLeavingProjectId(null);
     }
@@ -232,7 +228,7 @@ export default function OurProjectsPage({ semester }: { semester: string }) {
 
         {!loading && !isSignedIn && (
           <div className="mb-6 p-4 bg-white/70 border border-black/5 rounded-2xl text-graphite-soft">
-            <Link href="/log-in" className="font-medium text-azure underline">
+            <Link href={logInPath('/our-projects')} className="font-medium text-azure underline">
               Sign in
             </Link>{' '}
             or{' '}
@@ -326,6 +322,7 @@ export default function OurProjectsPage({ semester }: { semester: string }) {
                 joinLocked={busy}
                 joining={joiningProjectId === project.id}
                 leaving={leavingProjectId === project.id}
+                error={cardError?.projectId === project.id ? cardError.message : undefined}
                 onOpenSettings={
                   project.pointOfContact === firebaseUser?.uid
                     ? () => setSettingsFor(project)

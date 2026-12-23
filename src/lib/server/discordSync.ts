@@ -1,22 +1,5 @@
-/**
- * Keeps the Discord server in step with the site: project channels, who can
- * see them, the new-project announcement, and invites for new members.
- *
- * People are matched by the Discord username on their profile, among the
- * server's members - the API has no way to find someone who isn't in it.
- *
- * Each project document remembers its channel (discordChannelId) and the
- * members the site has given access (discordMemberIds). Channel access is
- * only ever added automatically; it's taken away solely when someone leaves
- * the project on the site (or deletes their account), never by the daily sync.
- *
- * Roles work the same way round: granted here the moment someone joins a
- * project or launches one, and only ever taken away by the daily sync, which
- * can see every project at once and so knows when someone's last one is
- * behind them.
- *
- * Imports are relative on purpose: the daily sync script runs this via tsx.
- */
+// Channel access is only removed when someone leaves, and roles only by the daily
+// sync. Imports are relative because tsx runs this too.
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "./firebaseAdmin";
 import { sendEmail } from "../emailService";
@@ -48,10 +31,6 @@ export interface ChannelProject {
   discordMemberIds?: string[];
 }
 
-/**
- * The project's channel, creating a private one if it has none. Returns the
- * channel and the member ids that currently have their own access to it.
- */
 export async function ensureProjectChannel(
   project: ChannelProject,
   setup: DiscordSetup,
@@ -95,13 +74,7 @@ export async function ensureProjectChannel(
   return { channelId: channel.id, memberIdsWithAccess, created: !existing };
 }
 
-/**
- * Gives everyone on a project's team (`teamIds`: the lead and developers)
- * access to its channel, creating the channel if needed.
- *
- * Only ever adds. Access is taken away solely when someone leaves the project
- * on the site (removeFromProjectChannel), never by a scheduled sync.
- */
+/** Only ever adds */
 export async function syncProjectChannel(
   project: ChannelProject,
   setup: DiscordSetup,
@@ -145,17 +118,9 @@ async function readProject(
   };
 }
 
-/**
- * How much of a description the alert quotes. Every project's fits well
- * inside this; it's only here so an unusually long one can't push the message
- * past Discord's 2,000-character limit and lose the announcement altogether.
- */
+/** Keeps the message under Discord's 2,000-character limit */
 const ALERT_DESCRIPTION_LIMIT = 500;
 
-/**
- * The description as one tidy line in quotes, ready to append, or nothing at
- * all for a project that doesn't have one
- */
 function quotedDescription(description: string): string {
   const text = description.replace(/\s+/g, " ").trim();
   if (!text) return "";
@@ -175,12 +140,7 @@ async function discordIdOfUser(uid: string | undefined): Promise<string | null> 
   return member?.user.id ?? null;
 }
 
-/**
- * Someone joined a project on the site: let them into its channel.
- *
- * Returns true once they're in, false if their Discord username isn't in the
- * server (so there's no one to add), and null if it couldn't be checked.
- */
+/** False if they aren't in the server, null if it couldn't be checked */
 export async function addToProjectChannel(projectId: string, discordUsername: string): Promise<boolean | null> {
   if (!isDiscordConfigured()) return null;
 
@@ -220,11 +180,6 @@ export async function removeFromProjectChannel(projectId: string, discordUsernam
     .update({ discordMemberIds: FieldValue.arrayRemove(member.user.id) });
 }
 
-/**
- * A proposed project just went live: give it a channel with its lead in it
- * and announce it in #project-updates, in the format the board used to post
- * by hand
- */
 export async function launchProjectOnDiscord(projectId: string): Promise<void> {
   if (!isDiscordConfigured()) return;
 
@@ -262,13 +217,7 @@ export async function launchProjectOnDiscord(projectId: string): Promise<void> {
   );
 }
 
-/**
- * Gives someone the roles that come with being on a project. A lead gets both:
- * they develop on their own project too, which is how the daily sync counts
- * them as well.
- *
- * Roles already held are left alone, so this costs nothing to call again.
- */
+/** Leads get both roles, matching the daily sync */
 async function grantRolesTo(member: DiscordMember, isLead: boolean): Promise<void> {
   const setup = await getDiscordSetup();
   const held = new Set(member.roles);
@@ -282,11 +231,6 @@ async function grantRolesTo(member: DiscordMember, isLead: boolean): Promise<voi
   );
 }
 
-/**
- * The project roles for whoever owns a Discord username, looked up among the
- * server's members. Someone who isn't in the server can't be given a role;
- * the daily sync picks them up once they arrive.
- */
 export async function grantProjectRoles(
   discordUsername: string | undefined,
   isLead: boolean
@@ -305,10 +249,6 @@ export interface DiscordInviteStatus {
   inviteUrl: string;
 }
 
-/**
- * Checks whether a new member is in the Discord server and, if they aren't,
- * emails them the invite link (at most once a day)
- */
 export async function inviteToServerIfNeeded(uid: string): Promise<DiscordInviteStatus> {
   const unknown = { inServer: null, inviteUrl: DISCORD_INVITE_URL };
   if (!isDiscordConfigured()) return unknown;

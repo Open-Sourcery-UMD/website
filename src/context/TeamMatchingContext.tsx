@@ -22,9 +22,6 @@ export const TeamMatchingProvider = ({ children }: { children: ReactNode }) => {
     topics: [],
   });
 
-  // Mirror the signed-in user's preferences, and clear them on sign-out -
-  // otherwise the previous account's interests stayed highlighted on pages
-  // reached without a full reload
   useEffect(() => {
     if (firestoreUser) {
       setData({

@@ -1,12 +1,3 @@
-/**
- * The ambient canvas behind every page.
- *
- * Pastel washes drifting slowly over a near-white base, with a faint grid and
- * a little grain so the large soft gradients don't band on cheap panels.
- * Everything is CSS, so it costs no JavaScript and stops animating under
- * prefers-reduced-motion.
- */
-
 // Tiny tiling SVG of fractal noise, inlined so it costs no extra request
 const GRAIN =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.42'/%3E%3C/svg%3E\")";

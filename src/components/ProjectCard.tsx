@@ -1,5 +1,7 @@
+import Link from 'next/link';
 import { formatYearRange, getClassStanding, Project } from '@data';
 import { useTeamMatching } from '@context/TeamMatchingContext';
+import { logInPath } from '@/lib/authRedirect';
 import { ProjectLead } from '@/lib/projectService';
 import { getProjectTheme } from '@/lib/technologyTheme';
 import { FaDiscord, FaEnvelope, FaGithub } from 'react-icons/fa';
@@ -7,18 +9,7 @@ import { HiOutlineCog } from 'react-icons/hi';
 
 const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || "Open-Sourcery-UMD";
 
-/**
- * The viewer's relationship to a project, as far as joining it goes:
- * - none:        not on any project, free to join
- * - this:        already on this project
- * - other:       already on a different project
- * - invited:     has an unanswered invitation to a different project
- * - proposal:    has a proposal awaiting review, which blocks joining
- * - checking:    membership still loading
- * - unavailable: membership couldn't be verified, so joining is blocked
- * - signed-out:  a visitor browsing without an account
- * - unverified:  signed in, but joining needs a verified email
- */
+/** "unavailable" means membership couldn't be verified; "invited" is to another project */
 export type CardMembership =
   | 'none'
   | 'this'
@@ -30,12 +21,6 @@ export type CardMembership =
   | 'signed-out'
   | 'unverified';
 
-/**
- * The label above a corner icon on hover.
- *
- * Dark pill, light label - it had ended up near-black on black, which read
- * as an empty bar above the icon.
- */
 const CornerTooltip = ({ label }: { label: string }) => (
   <div
     className="absolute -top-9 right-1/2 translate-x-1/2
@@ -63,6 +48,8 @@ interface ProjectCardProps {
   joinLocked?: boolean;
   joining?: boolean;
   leaving?: boolean;
+  /** Why the last attempt to join or leave it from here was refused */
+  error?: string;
 }
 
 export const ProjectCard = ({
@@ -75,6 +62,7 @@ export const ProjectCard = ({
   joinLocked = false,
   joining,
   leaving = false,
+  error,
 }: ProjectCardProps) => {
   const { data } = useTeamMatching();
 
@@ -129,17 +117,28 @@ export const ProjectCard = ({
             ? 'Checking...'
             : membership === 'unavailable'
               ? 'Unavailable'
-              : membership === 'signed-out'
-                ? 'Sign in to join'
-                : membership === 'unverified'
-                  ? 'Verify your email to join'
-                  : spotsRemaining <= 0
+              : spotsRemaining <= 0
                 ? 'Full'
-                : !hasGraduationYear
-                  ? 'Set your graduation year'
-                  : !isYearMatch
-                    ? 'Out of year range'
-                    : `Join '${project.projectName}'`;
+                : membership === 'signed-out'
+                  ? 'Sign in to join'
+                  : membership === 'unverified'
+                    ? 'Verify your email to join'
+                    : !hasGraduationYear
+                      ? 'Set your graduation year'
+                      : !isYearMatch
+                        ? 'Out of year range'
+                        : `Join '${project.projectName}'`;
+
+  // What's in the way is something they can go and sort out, so the button
+  // takes them there. Not on a full project, where it wouldn't get them in.
+  const nextStep =
+    spotsRemaining <= 0
+      ? null
+      : membership === 'signed-out'
+        ? logInPath('/our-projects')
+        : membership === 'unverified' || (membership === 'none' && !hasGraduationYear)
+          ? '/settings'
+          : null;
 
   return (
     <div
@@ -233,7 +232,7 @@ export const ProjectCard = ({
               return (
                 <div key={tech} className="flex items-center gap-2 text-graphite">
                   {showFit ? (
-                    <span className={has ? 'text-green-400' : 'text-red-400'}>
+                    <span className={has ? 'text-green-700' : 'text-red-600'}>
                       {has ? '✔' : '✖'}
                     </span>
                   ) : (
@@ -284,7 +283,7 @@ export const ProjectCard = ({
       {/* Year Range */}
       <div className="flex items-center gap-2 text-graphite mb-2">
         {showFit && (
-          <span className={isYearMatch ? 'text-green-400' : 'text-red-400'}>
+          <span className={isYearMatch ? 'text-green-700' : 'text-red-600'}>
             {isYearMatch ? '✔' : '✖'}
           </span>
         )}
@@ -356,21 +355,34 @@ export const ProjectCard = ({
         </div>
       )}
 
+      {error && (
+        <p role="alert" className="mt-auto mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+
       {/* On your own project: a quiet way out rather than a dead button */}
       {isMember ? (
         <button
           disabled={leaving || joinLocked}
           onClick={() => onLeave?.(project)}
-          className="mt-auto w-full border border-red-200 bg-red-50/80 py-3 font-semibold text-red-600 transition hover:border-red-300 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+          className={`${error ? '' : 'mt-auto'} w-full border border-red-200 bg-red-50/80 py-3 font-semibold text-red-600 transition hover:border-red-300 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50`}
         >
           {leaving ? 'Leaving...' : 'Leave this project'}
         </button>
+      ) : nextStep ? (
+        <Link
+          href={nextStep}
+          className={`${error ? '' : 'mt-auto'} w-full rounded border border-azure/30 bg-azure/5 py-3 text-center font-semibold text-azure transition hover:bg-azure/10`}
+        >
+          {buttonLabel}
+        </Link>
       ) : (
       /* Join Button */
       <button
         disabled={isFullOrDisabled || joining}
         onClick={() => onJoin?.(project)}
-        className={`mt-auto w-full py-3 rounded font-semibold transition ${
+        className={`${error ? '' : 'mt-auto'} w-full py-3 rounded font-semibold transition ${
           !isFullOrDisabled && !joining
             ? 'y2k-button text-white hover:opacity-90 cursor-pointer'
             : 'bg-graphite/[0.07] text-graphite-mute cursor-not-allowed'

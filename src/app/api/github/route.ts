@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import {
-  getGitHubUser,
+  getGitHubAccount,
   getOrganizationRepositoryVisibility,
   getProjectOverview,
   getRepositoryMembershipMap,
@@ -9,16 +9,11 @@ import {
 import { getOptionalUser, requireUser } from "@/lib/server/requestAuth";
 import { errorResponse, HttpError } from "@/lib/server/httpErrors";
 import { inviteSelfToOrganization } from "@/lib/server/memberActions";
+import { followRepositoryRenamesIfDue } from "@/lib/server/repositoryNames";
 
 const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || "Open-Sourcery-UMD";
 
-/**
- * Reads are public - the gem leaderboard is shown to signed-out visitors -
- * but they run on the site's GitHub token, which can also read the org's
- * private repositories. Repository-scoped reads are therefore limited to
- * public repositories in the org. Private ones answer exactly like
- * nonexistent ones, so their names aren't confirmed either.
- */
+/** The token can read private repositories, so public reads are limited to public ones */
 async function requirePublicRepo(repo: string): Promise<void> {
   if (!(await isPublicOrgRepository(repo, GITHUB_ORG))) {
     throw new HttpError(404, "Repository not found");
@@ -47,7 +42,7 @@ export async function GET(request: NextRequest) {
     switch (searchParams.get("action")) {
       case "validateUser": {
         const { username } = requireParams({ username: searchParams.get("username") });
-        const exists = await getGitHubUser(username);
+        const exists = (await getGitHubAccount(username)) !== null;
         return NextResponse.json({ exists });
       }
 
@@ -56,6 +51,9 @@ export async function GET(request: NextRequest) {
         const publicRepos = Array.from(visibility.entries())
           .filter(([, isPrivate]) => !isPrivate)
           .map(([name]) => name);
+        // Our Projects reads this list to decide what to show, so it's where a
+        // renamed repository would go missing. Checked once the response is out.
+        after(followRepositoryRenamesIfDue);
         return NextResponse.json(publicRepos);
       }
 
@@ -63,9 +61,7 @@ export async function GET(request: NextRequest) {
         // Comma-separated repository names; GitHub repo names can't contain commas
         const repos = splitList(searchParams.get("repos"));
 
-        // Skipping the cache costs two GitHub calls per repository, so only
-        // signed-in callers may ask for it - otherwise anyone could burn
-        // through the token's rate limit
+        // Skipping the cache is for signed-in callers, to protect the token's rate limit
         const [fresh, visibility] = await Promise.all([
           searchParams.get("fresh") === "1" &&
             getOptionalUser(request).then((uid) => uid !== null),
@@ -104,10 +100,6 @@ export async function GET(request: NextRequest) {
   }
 }
 
-/**
- * The only write left here is inviting yourself to the org at sign-up.
- * Joining and leaving projects live in /api/projects.
- */
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => ({}));

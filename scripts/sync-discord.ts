@@ -14,29 +14,9 @@ import {
   removeRole,
 } from "../src/lib/discordApi";
 import { ChannelProject, syncProjectChannel } from "../src/lib/server/discordSync";
+import { followRepositoryRenames } from "../src/lib/server/repositoryNames";
 
-/**
- * Daily Discord sync.
- *
- * For every project shown on Our Projects (not archived, with a repository in
- * the org):
- *   - makes sure it has a private channel under "⚙️ Development", and
- *     that the lead and developers have access. It never removes anyone from a
- *     channel: that only happens when someone leaves the project on the site.
- * Then mirrors roles across the whole server:
- *   - "Lead Developers" for every project lead, "Developers" for leads and
- *     developers, removed from anyone who is neither.
- *
- * Membership comes from GitHub (collaborators plus pending invitations) and is
- * matched to Discord through the Discord username on each profile.
- *
- * A project whose membership can't be read is skipped for the day, and if
- * any can't be read, role removals are skipped too: acting on partial data
- * would strip roles from people who still lead or develop elsewhere.
- *
- *   npx tsx --env-file=.env.local scripts/sync-discord.ts --dry-run
- *   npx tsx --env-file=.env.local scripts/sync-discord.ts
- */
+/** Pass --dry-run to only print what would change */
 
 const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || "Open-Sourcery-UMD";
 const DRY_RUN = process.argv.includes("--dry-run");
@@ -55,6 +35,11 @@ function explain(error: unknown): string {
 
 async function main() {
   console.log(DRY_RUN ? "Mode: DRY RUN (no changes)\n" : "Mode: APPLY\n");
+
+  // A project under its repository's old name would look like it had none, and
+  // its team would lose their roles
+  const renamed = await followRepositoryRenames({ dryRun: DRY_RUN });
+  for (const [from, to] of renamed) console.log(`Repository renamed: ${from} -> ${to}`);
 
   const db = adminDb();
   const [projectsSnapshot, usersSnapshot, orgRepos, setup, guildMembers] = await Promise.all([
@@ -94,6 +79,11 @@ async function main() {
   const validRepos = new Set(orgRepos.map((repo) => repo.toLowerCase()));
   const listed = projectsSnapshot.docs
     .map((doc) => ({ id: doc.id, ...doc.data() }) as ListedProject)
+    // Already stored by now, except on a dry run
+    .map((project) => ({
+      ...project,
+      repositoryName: renamed.get(project.repositoryName) ?? project.repositoryName,
+    }))
     .filter(
       (project) =>
         project.status !== "ARCHIVED" &&

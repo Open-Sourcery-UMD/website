@@ -4,6 +4,7 @@ import { CSSProperties, ReactNode, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { FaGem, FaGithub } from 'react-icons/fa';
 import { useAuth } from '@context/AuthContext';
+import { logInPath } from '@/lib/authRedirect';
 import { getLeaderboard, LeaderboardEntry } from '@/lib/gemService';
 
 /** Gold, silver and bronze: the disc's metal, its halo, and the tile's wash */
@@ -156,11 +157,6 @@ function Shell({ semester, children }: { semester: string; children: ReactNode }
   );
 }
 
-/**
- * The semester's top members, for signed-in members only. Ranked on the
- * server, which can read everyone's activity - the browser can only read its
- * own profile.
- */
 export default function GemLeaderboard({ semester }: { semester: string }) {
   const { firebaseUser, loading: authLoading } = useAuth();
   const uid = firebaseUser?.uid;
@@ -190,7 +186,7 @@ export default function GemLeaderboard({ semester }: { semester: string }) {
         <div className="flex flex-col items-center gap-3 py-8 text-center">
           <FaGem aria-hidden size={22} className="text-[#2fbb8f]" />
           <p className="text-graphite-soft">
-            <Link href="/log-in" className="font-medium text-azure underline">
+            <Link href={logInPath('/gems')} className="font-medium text-azure underline">
               Sign in
             </Link>{' '}
             or{' '}

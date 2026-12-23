@@ -12,12 +12,11 @@ interface TextQuestionProps {
   value?: string;
   onChange?: (value: string) => void;
   type?: string;
+  /** What a browser or password manager may fill in, e.g. "current-password" */
+  autoComplete?: string;
   /** Tighter spacing and a full-width input, for short forms like log-in */
   compact?: boolean;
-  /**
-   * A note shown under the field once it passes validation - for advice that
-   * shouldn't block the form, unlike a validator's error
-   */
+  /** Shown once the field is valid; unlike an error, it doesn't block the form */
   asyncHint?: (input: string) => Promise<ReactNode | null>;
 }
 
@@ -31,6 +30,7 @@ const TextQuestion: React.FC<TextQuestionProps> = ({
   value,
   onChange,
   type = "text",
+  autoComplete,
   compact = true,
   asyncHint,
 }) => {
@@ -111,12 +111,13 @@ const TextQuestion: React.FC<TextQuestionProps> = ({
     <div className={`flex flex-col text-black ${compact ? "mb-5" : "mb-10"}`}>
         <label className="relative text-m">
           <div className="flex">
-            { question }{ isRequired && <span className="text-red-400">&nbsp;*</span>}
+            { question }{ isRequired && <span className="text-red-600">&nbsp;*</span>}
           </div>
 
           <div className="relative flex items-center">
             <input
               type={type}
+              autoComplete={autoComplete}
               className={`mt-1 p-2 rounded-xl border-2 ${compact ? "w-full" : "w-60"} ${error ? "border-red-500" : "border-gray-300"}`}
               value={inputValue}
               placeholder={placeholder}
@@ -134,7 +135,7 @@ const TextQuestion: React.FC<TextQuestionProps> = ({
             )}
           </div>
 
-          <p className="absolute mt-1 text-red-400 text-xs">
+          <p className="absolute mt-1 text-red-600 text-xs">
             { error }
           </p>
         </label>

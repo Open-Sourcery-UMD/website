@@ -14,6 +14,7 @@ export default function GemsPage({ semester }: { semester: string }) {
   const [totalGems, setTotalGems] = useState(0);
   const [actions, setActions] = useState<GemAction[]>([]);
   const [loadingGems, setLoadingGems] = useState(true);
+  const [gemsFailed, setGemsFailed] = useState(false);
   const [page, setPage] = useState(0);
 
   useEffect(() => {
@@ -22,12 +23,15 @@ export default function GemsPage({ semester }: { semester: string }) {
         setLoadingGems(false);
         return;
       }
+      setLoadingGems(true);
+      setGemsFailed(false);
       try {
         const breakdown = await computeGemCount();
         setTotalGems(breakdown.totalGems);
         setActions(breakdown.actions);
       } catch (error) {
         console.error('Error fetching gems:', error);
+        setGemsFailed(true);
       } finally {
         setLoadingGems(false);
       }
@@ -57,9 +61,14 @@ export default function GemsPage({ semester }: { semester: string }) {
             <p className="text-black text-2xl mb-2">You have:</p>
             {loadingGems ? (
               <p className="text-graphite-mute text-lg">Loading...</p>
+            ) : gemsFailed ? (
+              // Not a zero, which would look like they'd lost them
+              <p role="alert" className="text-red-600 text-lg">
+                Couldn&apos;t load your gems. Please refresh the page in a moment.
+              </p>
             ) : (
               <>
-                <p className="font-display text-green-400 text-7xl md:text-9xl font-bold mb-8">
+                <p className="font-display text-ycs-green text-7xl md:text-9xl font-bold mb-8">
                   {totalGems}
                 </p>
 

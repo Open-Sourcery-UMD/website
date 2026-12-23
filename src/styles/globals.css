@@ -2,10 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/*
- * Fonts are loaded through next/font in layout.tsx (self-hosted, no render
- * blocking request to Google) and exposed here as CSS variables.
- */
 :root {
   --canvas: #f0f5fd;
 
@@ -28,12 +24,7 @@
 
   body {
     color: var(--text-primary);
-    /*
-     * Deliberately no background here: html paints the canvas instead. If
-     * body also painted one it would cover every -z-10 decoration, since a
-     * body background is an ordinary in-flow background and paints after
-     * negative z-index children.
-     */
+    /* No background here: it would cover every -z-10 decoration */
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -78,10 +69,6 @@
 }
 
 @layer components {
-  /*
-   * Small mono label above a heading. The rule before it gives the eye a
-   * starting point and ties the sections together.
-   */
   .eyebrow {
     display: inline-flex;
     align-items: center;
@@ -110,11 +97,6 @@
     color: #ff8fd0;
   }
 
-  /*
-   * A select with its own chevron. The native one sits hard against the
-   * right edge with no say in the matter, so this draws one that can be
-   * placed properly and leaves room for it.
-   */
   .select-field {
     appearance: none;
     background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%235c5f73' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5'/%3E%3C/svg%3E");
@@ -123,10 +105,6 @@
     background-size: 11px 8px;
   }
 
-  /*
-   * The shared card surface: barely-there fill, a hairline border, and a lit
-   * top edge. The light rim is what stops flat dark cards looking like holes.
-   */
   .surface {
     background: rgba(255, 255, 255, 0.72);
     border: 1px solid rgba(255, 255, 255, 0.95);
@@ -137,19 +115,13 @@
     backdrop-filter: blur(14px);
   }
 
-  /*
-   * The fixed background layer. inset: 0 would size it to the viewport with
-   * mobile toolbars showing, leaving a bare strip at the bottom once they
-   * collapse on scroll; the largest viewport height covers both states.
-   */
+  /* Largest viewport height, so collapsing mobile toolbars don't leave a gap */
   .site-canvas {
     height: 100vh;
     height: 100lvh;
   }
 
-  /* A soft halo in the card's own colour (--glow) on hover. It lives on a
-     pseudo-element so it doesn't fight ring utilities, which also use
-     box-shadow, and fades by opacity alone. */
+  /* A pseudo-element so it doesn't fight ring utilities over box-shadow */
   .card-glow::after {
     content: "";
     position: absolute;
@@ -187,16 +159,6 @@
     filter: drop-shadow(0 8px 16px rgba(31, 32, 51, 0.16));
   }
 
-  /*
-   * A clean pill with a gentle gradient between two shades of its own accent.
-   *
-   * Earlier versions mixed white into the top of the fill and then layered a
-   * second white sheen over it, which split the button into a pale half and a
-   * saturated half with a visible seam. One material, one gradient.
-   *
-   * The colours default to the house blue so the class also works where no
-   * tone has been set on the element.
-   */
   .y2k-button {
     position: relative;
     border-radius: 9999px;
@@ -236,12 +198,7 @@
     );
   }
 
-  /*
-   * The two ways in. A dark base with a diagonal wash of the card's accent
-   * fading out across it, an accent rule down the left edge, and the wash
-   * deepening on hover. Colours arrive as custom properties from the
-   * component, since Tailwind can't build class names at runtime.
-   */
+  /* Colours are custom properties because Tailwind can't build class names at runtime */
   .cta-card {
     background-color: rgba(255, 255, 255, 0.66);
     background-image: linear-gradient(to bottom right, var(--wash), transparent);
@@ -273,11 +230,7 @@
     animation: holo-shift 9s linear infinite;
   }
 
-  /*
-   * A frame for the account and proposal forms: a border in the home page
-   * title's blues that slowly shimmers, with a soft blue glow behind it. The border is a masked pseudo-element so it can be a gradient and
-   * still follow the rounded corners; the glow sits underneath the cards.
-   */
+  /* A masked pseudo-element, so the border can be a gradient with rounded corners */
   .y2k-frame {
     position: relative;
     border-radius: 1rem;
@@ -315,11 +268,6 @@
       0 0 80px 4px rgba(67, 158, 219, 0.25);
   }
 
-  /*
-   * A glossy metal disc. The metal arrives as --metal (a radial gradient) and
-   * --glow; the ::after is the curved highlight that makes it read as a bead
-   * of chrome rather than a flat circle.
-   */
   .medal {
     position: relative;
     border-radius: 9999px;
@@ -414,11 +362,6 @@
   animation: bob 6s ease-in-out infinite;
 }
 
-/*
- * Motes falling from the crest. Each one carries its own drift, delay and
- * duration via custom properties so a handful of elements never look like
- * they're moving in lockstep.
- */
 @keyframes sparkle-fall {
   0% {
     opacity: 0;
@@ -458,10 +401,7 @@
   animation: ribbon-flutter 0.9s ease-in-out infinite;
 }
 
-/*
- * The gem popup's whole life in one animation - in, hold, out - so its
- * fade can't be skipped by a re-render restarting a timer.
- */
+/* One animation, so a re-render can't skip the fade */
 @keyframes gem-popup {
   0% {
     opacity: 0;

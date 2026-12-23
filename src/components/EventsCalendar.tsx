@@ -7,36 +7,47 @@ import { useState } from "react";
 import { motion } from 'framer-motion';
 import Image from "next/image";
 import { CalendarEvent } from "@/types/events";
-import { isEventOngoing } from "@/lib/eventService";
+import { eventTime, isAllDayEvent } from "@/lib/eventService";
+import { CLUB_TIME_ZONE } from "@/data";
 
-function formatTime(dateString: string) {
-  return new Date(dateString).toLocaleTimeString(undefined, {
+// Both in the club's time zone: the events are in Maryland, wherever they're
+// being read about from
+function formatTime(date: Date) {
+  return date.toLocaleTimeString("en-US", {
+    timeZone: CLUB_TIME_ZONE,
     hour: "numeric",
     minute: "2-digit",
   });
 }
 
+function formatDate(date: Date) {
+  return date.toLocaleDateString("en-US", {
+    timeZone: CLUB_TIME_ZONE,
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+/** "January 30, 2027 • 6:00 PM – 8:00 PM", or the days an all-day event covers */
+function formatWhen(event: CalendarEvent): string {
+  const start = eventTime(event.start);
+  const end = eventTime(event.end);
+  if (!isAllDayEvent(event)) return `${formatDate(start)} • ${formatTime(start)} – ${formatTime(end)}`;
+
+  // It ends as the day after its last one begins
+  const [first, last] = [formatDate(start), formatDate(new Date(end.getTime() - 1))];
+  return `${first === last ? first : `${first} – ${last}`} • All Day`;
+}
+
 const EventCard = ({ event, isOngoing }: { event: CalendarEvent; isOngoing: boolean }) => {
   const [isHovered, setIsHovered] = useState(false);
+  const [expanded, setExpanded] = useState(false);
 
-  const start = event.start.dateTime || event.start.date!;
-  const end = event.end.dateTime || event.end.date!;
-
-  const isAllDay = !!event.start.date && !event.start.dateTime;
-
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
-      month: "long",
-      day: "numeric",
-      year: "numeric",
-    });
-  };
-
-  const formatTimeRange = () => {
-    if (isAllDay) return "All Day";
-
-    return `${formatTime(start)} – ${formatTime(end)}`;
-  };
+  // Anything shorter is simply shown, so the button never opens up nothing
+  const isLong =
+    !!event.description &&
+    (event.description.length > 140 || event.description.split("\n").length > 3);
 
   // -------- Tag + Image Logic (case-insensitive) --------
   const lowerSummary = event.summary.toLowerCase();
@@ -78,19 +89,17 @@ const EventCard = ({ event, isOngoing }: { event: CalendarEvent; isOngoing: bool
 
   return (
     <motion.div
-      className={`surface rounded-3xl overflow-hidden group cursor-pointer relative ${
+      className={`surface rounded-3xl overflow-hidden group relative ${
         isOngoing ? 'animate-sparkle' : ''
       }`}
-      // The card clamps the description to two lines; the browser's own
-      // tooltip is where the rest of it lives. Undefined rather than an empty
-      // string for an event that has none, so React leaves the attribute off
-      // entirely and nothing pops up on hover.
-      title={event.description?.trim() || undefined}
+      // The whole description on hover, without having to open it up
+      title={event.description}
       whileHover={{ y: -5 }}
       onHoverStart={() => setIsHovered(true)}
       onHoverEnd={() => setIsHovered(false)}
     >
-      <div className="relative h-56 overflow-hidden rounded-t-3xl">
+      {/* At least this tall, and taller for an event with more to say */}
+      <div className="relative flex h-full min-h-56 overflow-hidden rounded-t-3xl">
           <div className="absolute inset-0 bg-[radial-gradient(120%_100%_at_15%_0%,rgba(160,205,255,0.95),transparent_64%),radial-gradient(90%_80%_at_100%_100%,rgba(198,210,255,0.85),transparent_62%)]">
             <div
               className="absolute inset-0 opacity-[0.5]"
@@ -112,8 +121,8 @@ const EventCard = ({ event, isOngoing }: { event: CalendarEvent; isOngoing: bool
             />
           </div>
         {/* Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-white/60 to-white/95 flex items-end">
-          <div className="p-5 w-full">
+        <div className="relative flex w-full items-end bg-gradient-to-b from-transparent via-white/60 to-white/95">
+          <div className={`w-full p-5 ${isOngoing ? "pb-14" : ""}`}>
             {/* Tag */}
             <div className="mb-2">
               <span className="font-mono text-[0.625rem] uppercase tracking-[0.18em] bg-gradient-to-b from-white/90 to-pastel-sky text-azure border border-white px-3 py-1 rounded-full shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
@@ -122,13 +131,13 @@ const EventCard = ({ event, isOngoing }: { event: CalendarEvent; isOngoing: bool
             </div>
 
             {/* Summary */}
-            <h3 className="text-black text-xl font-semibold tracking-tight">
+            <h3 className="break-words text-black text-xl font-semibold tracking-tight">
               {event.summary}
             </h3>
 
             {/* Date + Time */}
             <p className="text-graphite-soft text-sm mt-1">
-              {formatDate(start)} • {formatTimeRange()}
+              {formatWhen(event)}
             </p>
 
             {/* Location */}
@@ -140,9 +149,23 @@ const EventCard = ({ event, isOngoing }: { event: CalendarEvent; isOngoing: bool
 
             {/* Description */}
             {event.description && (
-              <p className="text-black text-sm mt-3 line-clamp-2">
+              <p
+                className={`text-black text-sm mt-3 whitespace-pre-line break-words ${
+                  isLong && !expanded ? 'line-clamp-2' : ''
+                }`}
+              >
                 {event.description}
               </p>
+            )}
+            {isLong && (
+              <button
+                type="button"
+                onClick={() => setExpanded((current) => !current)}
+                aria-expanded={expanded}
+                className="mt-1 text-sm font-medium text-azure hover:underline"
+              >
+                {expanded ? 'Show less' : 'Show more'}
+              </button>
             )}
           </div>
         </div>
@@ -161,30 +184,14 @@ const EventCard = ({ event, isOngoing }: { event: CalendarEvent; isOngoing: bool
 };
 
 export default function EventsCalendar() {
-  const { events, loading, error } = useEvents();
+  const { events, currentEvents, loading, error } = useEvents();
 
-  const calendarLink = "https://calendar.google.com/calendar/u/2?cid=NWI3YTU4NDA0YzJhZjFkNzkzZGJlNjE1ZGI1MThlYzdkZWI5OWFmOTIyYTRlZjUwNmE2NTNhNDdjMzEzNDFkNkBncm91cC5jYWxlbmRhci5nb29nbGUuY29t";
+  const calendarLink = "https://calendar.google.com/calendar/r?cid=NWI3YTU4NDA0YzJhZjFkNzkzZGJlNjE1ZGI1MThlYzdkZWI5OWFmOTIyYTRlZjUwNmE2NTNhNDdjMzEzNDFkNkBncm91cC5jYWxlbmRhci5nb29nbGUuY29t";
 
   if (loading) {
     return (
       <div className="flex justify-center py-12 text-gray-500">
         Loading events…
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="text-center py-12 text-red-500">
-        Failed to load events. Please try again later.
-      </div>
-    );
-  }
-
-  if (!events.length) {
-    return (
-      <div className="text-center py-12 text-gray-500">
-        No upcoming events.
       </div>
     );
   }
@@ -196,11 +203,21 @@ export default function EventsCalendar() {
         Upcoming Events
       </h2>
 
-      <div className="grid md:grid-cols-2 gap-6">
-        {events.map((event) => (
-          <EventCard key={event.id} event={event} isOngoing={isEventOngoing(event)} />
-        ))}
-      </div>
+      {error ? (
+        <p role="alert" className="py-6 text-red-600">
+          Failed to load events. Please try again later.
+        </p>
+      ) : events.length === 0 ? (
+        <p className="py-6 text-graphite-mute">
+          Nothing scheduled right now. Add our calendar to yours to see what comes up next.
+        </p>
+      ) : (
+        <div className="grid md:grid-cols-2 gap-6">
+          {events.map((event) => (
+            <EventCard key={event.id} event={event} isOngoing={currentEvents.includes(event)} />
+          ))}
+        </div>
+      )}
       <div className="flex justify-end mt-2">
         <Link
           href={calendarLink}

@@ -44,7 +44,7 @@ const MultipleChoiceQuestion: React.FC<MultipleChoiceQuestionProps> = ({
       <div className="relative">
         <div className="flex">
           {question}
-          {isRequired && <span className="text-red-400">&nbsp;*</span>}
+          {isRequired && <span className="text-red-600">&nbsp;*</span>}
         </div>
 
         <div className="mt-4 space-y-3">
@@ -70,7 +70,7 @@ const MultipleChoiceQuestion: React.FC<MultipleChoiceQuestionProps> = ({
           ))}
         </div>
 
-        <p className="mt-2 text-red-400 text-xs">
+        <p className="mt-2 text-red-600 text-xs">
           {error}
         </p>
       </div>

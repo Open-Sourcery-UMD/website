@@ -50,7 +50,7 @@ const SelectMultipleQuestion: React.FC<SelectMultipleQuestionProps> = ({
     <div className="flex flex-col mb-10 text-black">
       <div className="flex text-m">
         {question}
-        {isRequired && <span className="text-red-400">&nbsp;*</span>}
+        {isRequired && <span className="text-red-600">&nbsp;*</span>}
       </div>
 
       <div className="mt-4 space-y-3">
@@ -81,7 +81,7 @@ const SelectMultipleQuestion: React.FC<SelectMultipleQuestionProps> = ({
         })}
       </div>
 
-      {error && <p className="mt-2 text-red-400 text-xs">{error}</p>}
+      {error && <p className="mt-2 text-red-600 text-xs">{error}</p>}
     </div>
   );
 };

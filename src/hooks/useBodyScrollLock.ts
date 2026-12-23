@@ -2,15 +2,7 @@
 
 import { useEffect } from 'react';
 
-/**
- * Holds the page still while a modal is open.
- *
- * `overflow: hidden` on its own isn't enough on mobile: touches that land
- * outside the dialog, or that carry on past the end of its own scrolling,
- * still move the page behind it. Fixing the body stops that everywhere, at
- * the cost of having to put the scroll position back afterwards - fixing it
- * otherwise jumps the page to the top.
- */
+/** overflow: hidden isn't enough on mobile, so this fixes the body and restores the scroll */
 export function useBodyScrollLock(locked: boolean) {
   useEffect(() => {
     if (!locked) return;

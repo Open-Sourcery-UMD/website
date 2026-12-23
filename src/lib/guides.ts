@@ -1,7 +1,3 @@
-/**
- * The guides' sections, shared by the guide pages (their "On this page"
- * lists) and the cards that link to them, so the two can't drift apart.
- */
 export interface GuideSectionInfo {
   id: string;
   title: string;

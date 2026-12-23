@@ -66,10 +66,12 @@ const SearchSelectQuestion: React.FC<SearchSelectQuestionProps> = ({
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "Enter" && filteredOptions.length > 0) {
-      e.preventDefault();
-      handleSelectOption(filteredOptions[0]);
-    }
+    if (e.key !== "Enter") return;
+
+    // Never submits the form from here: they're still picking. And with
+    // nothing typed, the first option isn't one they asked for.
+    e.preventDefault();
+    if (input.trim() && filteredOptions.length > 0) handleSelectOption(filteredOptions[0]);
   }
 
   function runValidators() {
@@ -91,7 +93,7 @@ const SearchSelectQuestion: React.FC<SearchSelectQuestionProps> = ({
       <div className="relative">
         <div className="flex">
           {question}
-          {minSelected > 0 && <span className="text-red-400">&nbsp;*</span>}
+          {minSelected > 0 && <span className="text-red-600">&nbsp;*</span>}
         </div>
 
         <input
@@ -169,7 +171,7 @@ const SearchSelectQuestion: React.FC<SearchSelectQuestionProps> = ({
           </div>
         )}
 
-        <p className="mt-2 text-red-400 text-xs">
+        <p className="mt-2 text-red-600 text-xs">
           {error}
         </p>
       </div>
