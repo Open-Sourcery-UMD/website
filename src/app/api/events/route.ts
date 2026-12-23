@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server';
 import { checkInToEvent, getUpcomingEvents } from '@/lib/server/calendar';
 import { errorResponse, HttpError } from '@/lib/server/httpErrors';
 import { requireUser } from '@/lib/server/requestAuth';
+import { NextRequest, NextResponse } from 'next/server';
 
 // Reads the clock and the calendar, so it can't be worked out at build time
 export const dynamic = 'force-dynamic';

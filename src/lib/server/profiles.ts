@@ -1,8 +1,8 @@
 /** The Admin SDK bypasses the rules, so these functions decide who sees what */
+import { getRepositoryMembership } from '@/lib/githubApi';
 import { DocumentData } from 'firebase-admin/firestore';
 import { adminDb } from './firebaseAdmin';
 import { HttpError } from './httpErrors';
-import { getRepositoryMembership } from '@/lib/githubApi';
 
 const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || 'Open-Sourcery-UMD';
 

@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { PageContainer, SectionContainer } from '@components/Container';
-import { useAuth } from '@context/AuthContext';
 import { computeGemCount, GemAction } from '@/lib/gemService';
-import { GEM_VALUES, PUBLIC_REPO_PR_TIERS } from '@data';
+import { PageContainer, SectionContainer } from '@components/Container';
 import GemLeaderboard from '@components/GemLeaderboard';
+import { useAuth } from '@context/AuthContext';
+import { GEM_VALUES, PUBLIC_REPO_PR_TIERS } from '@data';
+import { useEffect, useState } from 'react';
 
 const ITEMS_PER_PAGE = 3;
 export default function GemsPage({ semester }: { semester: string }) {

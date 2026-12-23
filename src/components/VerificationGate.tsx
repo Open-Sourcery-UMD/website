@@ -1,11 +1,11 @@
 'use client';
 
-import { FormEvent, useEffect, useState } from 'react';
-import { User as FirebaseUser } from 'firebase/auth';
-import { useAuth } from '@context/AuthContext';
-import { usePathname, useRouter } from 'next/navigation';
-import { changeUnverifiedEmail, sendVerificationEmail } from '@lib/userService';
 import { logInPath } from '@/lib/authRedirect';
+import { useAuth } from '@context/AuthContext';
+import { changeUnverifiedEmail, sendVerificationEmail } from '@lib/userService';
+import { User as FirebaseUser } from 'firebase/auth';
+import { usePathname, useRouter } from 'next/navigation';
+import { FormEvent, useEffect, useState } from 'react';
 import DeleteAccountDialog from './DeleteAccountDialog';
 
 interface VerificationGateProps {

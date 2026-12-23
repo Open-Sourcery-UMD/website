@@ -1,8 +1,8 @@
 'use client';
 
-import { FocusEvent, MouseEvent, ReactNode, useRef, useState } from 'react';
-import Link from 'next/link';
 import { useEscapeKey } from '@hooks/useEscapeKey';
+import Link from 'next/link';
+import { FocusEvent, MouseEvent, ReactNode, useRef, useState } from 'react';
 
 interface NavDropdownProps {
   /** What the menu is called, for screen readers */

@@ -1,10 +1,10 @@
 'use client';
 
-import { FormEvent, useState } from 'react';
 import { useAuth } from '@context/AuthContext';
 import { useBodyScrollLock } from '@hooks/useBodyScrollLock';
 import { useEscapeKey } from '@hooks/useEscapeKey';
 import { deleteAccount } from '@lib/userService';
+import { FormEvent, useState } from 'react';
 
 /** Confirms with a password, then deletes the account for good */
 export default function DeleteAccountDialog({ onClose }: { onClose: () => void }) {

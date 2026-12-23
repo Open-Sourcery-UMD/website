@@ -1,8 +1,8 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { CalendarEvent } from '@/types/events';
 import { isEventOngoing } from '@/lib/eventService';
+import { CalendarEvent } from '@/types/events';
+import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
 
 // How often to check whether an event has started or finished, for a page
 // that's been left open

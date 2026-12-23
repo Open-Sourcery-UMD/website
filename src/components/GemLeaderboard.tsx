@@ -1,11 +1,11 @@
 'use client';
 
-import { CSSProperties, ReactNode, useEffect, useState } from 'react';
-import Link from 'next/link';
-import { FaGem, FaGithub } from 'react-icons/fa';
-import { useAuth } from '@context/AuthContext';
 import { logInPath } from '@/lib/authRedirect';
 import { getLeaderboard, LeaderboardEntry } from '@/lib/gemService';
+import { useAuth } from '@context/AuthContext';
+import Link from 'next/link';
+import { CSSProperties, ReactNode, useEffect, useState } from 'react';
+import { FaGem, FaGithub } from 'react-icons/fa';
 
 /** Gold, silver and bronze: the disc's metal, its halo, and the tile's wash */
 const MEDALS = [

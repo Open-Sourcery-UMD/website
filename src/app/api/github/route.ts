@@ -1,4 +1,3 @@
-import { after, NextRequest, NextResponse } from 'next/server';
 import {
   getGitHubAccount,
   getOrganizationRepositoryVisibility,
@@ -6,10 +5,11 @@ import {
   getRepositoryMembershipMap,
   isPublicOrgRepository,
 } from '@/lib/githubApi';
-import { getOptionalUser, requireUser } from '@/lib/server/requestAuth';
 import { errorResponse, HttpError } from '@/lib/server/httpErrors';
 import { inviteSelfToOrganization } from '@/lib/server/memberActions';
 import { followRepositoryRenamesIfDue } from '@/lib/server/repositoryNames';
+import { getOptionalUser, requireUser } from '@/lib/server/requestAuth';
+import { after, NextRequest, NextResponse } from 'next/server';
 
 const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || 'Open-Sourcery-UMD';
 

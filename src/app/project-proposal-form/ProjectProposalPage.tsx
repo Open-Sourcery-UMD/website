@@ -1,6 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { checkProjectName, proposeProject } from '@/lib/projectService';
+import FormHeader from '@components/forms/FormHeader';
+import FormSection from '@components/forms/FormSection';
+import MultipleChoiceQuestion from '@components/forms/MultipleChoiceQuestion';
+import SearchSelectQuestion from '@components/forms/SearchSelectQuestion';
+import SelectMultipleQuestion from '@components/forms/SelectMultipleQuestion';
+import SliderQuestion from '@components/forms/SliderQuestion';
+import TextareaQuestion from '@components/forms/TextareaQuestion';
+import TextQuestion from '@components/forms/TextQuestion';
+import VerificationGate from '@components/VerificationGate';
 import {
   MAX_TEAM_SIZE,
   MAX_TOPICS,
@@ -13,18 +22,9 @@ import {
   YEAR_LABELS,
   formatYearRange,
 } from '@data';
-import { useRouter } from 'next/navigation';
-import FormHeader from '@components/forms/FormHeader';
-import FormSection from '@components/forms/FormSection';
-import TextQuestion from '@components/forms/TextQuestion';
-import TextareaQuestion from '@components/forms/TextareaQuestion';
-import SliderQuestion from '@components/forms/SliderQuestion';
-import SelectMultipleQuestion from '@components/forms/SelectMultipleQuestion';
-import SearchSelectQuestion from '@components/forms/SearchSelectQuestion';
-import { checkProjectName, proposeProject } from '@/lib/projectService';
 import { useUserProjects } from '@hooks/useUserProjects';
-import MultipleChoiceQuestion from '@components/forms/MultipleChoiceQuestion';
-import VerificationGate from '@components/VerificationGate';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 
 const PAGE_COUNT = 4;
 const ALL_TECHNOLOGIES = TECHNOLOGIES.flatMap((group) => group.technologies);

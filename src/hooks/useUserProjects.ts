@@ -1,14 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Project } from '@data';
-import { useAuth } from '@context/AuthContext';
 import {
   getPendingProposals,
   getProjectsForUser,
   getRepositoryMembers,
   loadProjectMembership,
 } from '@/lib/projectService';
+import { useAuth } from '@context/AuthContext';
+import { Project } from '@data';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface UseUserProjectsResult {
   /** Every project the signed-in user is on - usually zero or one */

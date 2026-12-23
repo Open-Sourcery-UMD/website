@@ -1,10 +1,10 @@
 'use client';
 
-import { CSSProperties, useState } from 'react';
+import { postAuthorized } from '@/lib/apiClient';
+import { CalendarEvent } from '@/types/events';
 import { useBodyScrollLock } from '@hooks/useBodyScrollLock';
 import { useEscapeKey } from '@hooks/useEscapeKey';
-import { CalendarEvent } from '@/types/events';
-import { postAuthorized } from '@/lib/apiClient';
+import { CSSProperties, useState } from 'react';
 
 interface EventCheckinModalProps {
   event: CalendarEvent;

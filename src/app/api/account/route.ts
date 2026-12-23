@@ -1,8 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { requireRecentSignIn, requireUser } from '@/lib/server/requestAuth';
+import { changeUnverifiedEmail, saveProfile } from '@/lib/server/account';
 import { errorResponse, HttpError } from '@/lib/server/httpErrors';
 import { deleteAccount } from '@/lib/server/memberActions';
-import { changeUnverifiedEmail, saveProfile } from '@/lib/server/account';
+import { requireRecentSignIn, requireUser } from '@/lib/server/requestAuth';
+import { NextRequest, NextResponse } from 'next/server';
 
 export async function POST(request: NextRequest) {
   try {

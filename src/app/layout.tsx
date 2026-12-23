@@ -1,14 +1,14 @@
+import '@styles/globals.css';
 import type { Metadata } from 'next';
 import { DM_Sans, Orbitron, Space_Mono } from 'next/font/google';
-import '@styles/globals.css';
 
-import Navbar from '@components/Navbar';
 import EventBar from '@components/EventBar';
 import { Footer } from '@components/Footer';
-import { AuthProvider } from '@context/AuthContext';
-import { TeamMatchingProvider } from '@context/TeamMatchingContext';
-import { EventProvider } from '@context/EventContext';
+import Navbar from '@components/Navbar';
 import SiteBackground from '@components/SiteBackground';
+import { AuthProvider } from '@context/AuthContext';
+import { EventProvider } from '@context/EventContext';
+import { TeamMatchingProvider } from '@context/TeamMatchingContext';
 
 // Body copy: quiet, highly legible
 const dmSans = DM_Sans({

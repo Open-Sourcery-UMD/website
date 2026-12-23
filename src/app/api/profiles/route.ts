@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { requireUser } from '@/lib/server/requestAuth';
 import { errorResponse, HttpError } from '@/lib/server/httpErrors';
 import { getProjectLeads, getProjectTeam } from '@/lib/server/profiles';
+import { requireUser } from '@/lib/server/requestAuth';
+import { NextRequest, NextResponse } from 'next/server';
 
 export async function GET(request: NextRequest) {
   try {

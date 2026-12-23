@@ -1,16 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { FirebaseError } from 'firebase/app';
-import { sendPasswordResetEmail, signInWithEmailAndPassword } from 'firebase/auth';
-import { auth } from '@firebaseConfig';
-import { useAuth } from '@context/AuthContext';
 import { returnPath } from '@/lib/authRedirect';
 import FormHeader from '@components/forms/FormHeader';
 import FormSection from '@components/forms/FormSection';
 import TextQuestion from '@components/forms/TextQuestion';
+import { useAuth } from '@context/AuthContext';
+import { auth } from '@firebaseConfig';
+import { FirebaseError } from 'firebase/app';
+import { sendPasswordResetEmail, signInWithEmailAndPassword } from 'firebase/auth';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
 
 interface LoginFormData {
   email: string;

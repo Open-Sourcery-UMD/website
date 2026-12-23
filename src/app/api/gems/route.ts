@@ -1,6 +1,3 @@
-import { after, NextRequest, NextResponse } from 'next/server';
-import { requireUser } from '@/lib/server/requestAuth';
-import { errorResponse, HttpError } from '@/lib/server/httpErrors';
 import {
   awardShieldGem,
   computeGemBreakdown,
@@ -8,6 +5,9 @@ import {
   getShieldGemsToday,
   refreshLeaderboardIfStale,
 } from '@/lib/server/gems';
+import { errorResponse, HttpError } from '@/lib/server/httpErrors';
+import { requireUser } from '@/lib/server/requestAuth';
+import { after, NextRequest, NextResponse } from 'next/server';
 
 // A cold leaderboard rebuild scores every member against GitHub, which can
 // outlast the default serverless time limit

@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import { LEAD_DEVELOPER_GUIDE_SECTIONS } from '@/lib/guides';
 import {
   BoardColumns,
   Bullets,
@@ -12,7 +12,7 @@ import {
   SiteLink,
   Steps,
 } from '@components/guides/GuideParts';
-import { LEAD_DEVELOPER_GUIDE_SECTIONS } from '@/lib/guides';
+import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'Lead Developer Guide | Open Sourcery',

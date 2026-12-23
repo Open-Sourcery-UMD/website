@@ -1,6 +1,6 @@
+import MessagePage, { MESSAGE_BUTTON } from '@components/MessagePage';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import MessagePage, { MESSAGE_BUTTON } from '@components/MessagePage';
 
 export const metadata: Metadata = {
   title: 'Page Not Found | Open Sourcery',

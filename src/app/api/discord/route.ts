@@ -1,8 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { requireUser } from '@/lib/server/requestAuth';
-import { errorResponse, HttpError } from '@/lib/server/httpErrors';
-import { inviteToServerIfNeeded } from '@/lib/server/discordSync';
 import { DISCORD_INVITE_URL, findMemberByUsername, isDiscordConfigured } from '@/lib/discordApi';
+import { inviteToServerIfNeeded } from '@/lib/server/discordSync';
+import { errorResponse, HttpError } from '@/lib/server/httpErrors';
+import { requireUser } from '@/lib/server/requestAuth';
+import { NextRequest, NextResponse } from 'next/server';
 
 /** Public: sign-up checks this before there's an account */
 export async function GET(request: NextRequest) {

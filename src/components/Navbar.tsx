@@ -1,12 +1,12 @@
 'use client';
 
-import Link from 'next/link';
 import Image from 'next/image';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { MouseEvent, useEffect, useState } from 'react';
+import NavbarIcon from './NavbarIcon';
 import { NavbarMobileMenu } from './NavbarMobileMenu';
 import NavDropdown from './NavDropdown';
-import NavbarIcon from './NavbarIcon';
 
 export const navigationItems = [
   { name: 'Home', color: 'white', link: '/' },

@@ -1,5 +1,5 @@
-import type { Metadata } from 'next';
 import { getCurrentSemester } from '@data';
+import type { Metadata } from 'next';
 import OurProjectsPage from './OurProjectsPage';
 
 export const metadata: Metadata = {

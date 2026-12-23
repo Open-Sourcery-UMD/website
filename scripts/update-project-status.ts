@@ -1,13 +1,13 @@
-import { db } from './lib/firebase-admin';
 import { sendEmail } from '../src/lib/emailService';
-import { launchProjectOnDiscord } from '../src/lib/server/discordSync';
-import { notifyBoardOfProposal } from '../src/lib/server/proposalEmail';
-import { followRepositoryRenames } from '../src/lib/server/repositoryNames';
 import {
   getOrganizationRepositories,
   getOrganizationRepositoryDescriptions,
   getRepositoryMembership,
 } from '../src/lib/githubApi';
+import { launchProjectOnDiscord } from '../src/lib/server/discordSync';
+import { notifyBoardOfProposal } from '../src/lib/server/proposalEmail';
+import { followRepositoryRenames } from '../src/lib/server/repositoryNames';
+import { db } from './lib/firebase-admin';
 
 const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || 'Open-Sourcery-UMD';
 

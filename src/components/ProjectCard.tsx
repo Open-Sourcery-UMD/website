@@ -1,9 +1,9 @@
-import Link from 'next/link';
-import { formatYearRange, getClassStanding, Project } from '@data';
-import { useTeamMatching } from '@context/TeamMatchingContext';
 import { logInPath } from '@/lib/authRedirect';
 import { ProjectLead } from '@/lib/projectService';
 import { getProjectTheme } from '@/lib/technologyTheme';
+import { useTeamMatching } from '@context/TeamMatchingContext';
+import { formatYearRange, getClassStanding, Project } from '@data';
+import Link from 'next/link';
 import { FaDiscord, FaEnvelope, FaGithub } from 'react-icons/fa';
 import { HiOutlineCog } from 'react-icons/hi';
 

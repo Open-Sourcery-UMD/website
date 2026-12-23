@@ -1,8 +1,6 @@
 // Channel access is only removed when someone leaves, and roles only by the daily
 // sync. Imports are relative because tsx runs this too.
 import { FieldValue } from 'firebase-admin/firestore';
-import { adminDb } from './firebaseAdmin';
-import { sendEmail } from '../emailService';
 import {
   addRole,
   channelNameFor,
@@ -19,6 +17,8 @@ import {
   revokeChannelAccess,
   sendMessage,
 } from '../discordApi';
+import { sendEmail } from '../emailService';
+import { adminDb } from './firebaseAdmin';
 
 // Don't email the same person an invite more than once a day
 const INVITE_EMAIL_INTERVAL_MS = 24 * 60 * 60 * 1000;

@@ -1,16 +1,4 @@
 /** The browser's checks are only for show: enforce every rule here */
-import { DocumentData, Timestamp } from 'firebase-admin/firestore';
-import { adminAuth, adminDb } from './firebaseAdmin';
-import { HttpError } from './httpErrors';
-import {
-  getRepositoryMembership,
-  inviteUserToOrganization,
-  inviteUserToRepository,
-  isRepositoryNameTaken,
-  removeUserFromRepository,
-  RepositoryMembership,
-} from '@/lib/githubApi';
-import { sendEmail } from '@/lib/emailService';
 import {
   CLUB_EMAIL,
   formatYearRange,
@@ -29,10 +17,22 @@ import {
   TOPICS,
   YEAR_LABELS,
 } from '@/data';
-import { otherAccountsWithLogin } from './account';
-import { notifyBoardOfProposal } from './proposalEmail';
-import { addToProjectChannel, grantProjectRoles, removeFromProjectChannel } from './discordSync';
 import { DISCORD_INVITE_URL } from '@/lib/discordApi';
+import { sendEmail } from '@/lib/emailService';
+import {
+  getRepositoryMembership,
+  inviteUserToOrganization,
+  inviteUserToRepository,
+  isRepositoryNameTaken,
+  removeUserFromRepository,
+  RepositoryMembership,
+} from '@/lib/githubApi';
+import { DocumentData, Timestamp } from 'firebase-admin/firestore';
+import { otherAccountsWithLogin } from './account';
+import { addToProjectChannel, grantProjectRoles, removeFromProjectChannel } from './discordSync';
+import { adminAuth, adminDb } from './firebaseAdmin';
+import { HttpError } from './httpErrors';
+import { notifyBoardOfProposal } from './proposalEmail';
 
 const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || 'Open-Sourcery-UMD';
 const ADMIN_EMAIL = `Open Sourcery <${CLUB_EMAIL}>`;

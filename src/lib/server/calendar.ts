@@ -1,8 +1,8 @@
+import { CLUB_TIME_ZONE } from '@/data';
+import { isEventOngoing, UPCOMING_EVENTS } from '@/lib/eventService';
+import { CalendarEvent } from '@/types/events';
 import { adminDb } from './firebaseAdmin';
 import { HttpError } from './httpErrors';
-import { isEventOngoing, UPCOMING_EVENTS } from '@/lib/eventService';
-import { CLUB_TIME_ZONE } from '@/data';
-import { CalendarEvent } from '@/types/events';
 
 const CALENDAR_ID =
   '5b7a58404c2af1d793dbe615db518ec7deb99af922a4ef506a653a47c31341d6@group.calendar.google.com';

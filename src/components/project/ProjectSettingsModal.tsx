@@ -1,15 +1,15 @@
 'use client';
 
-import { useState } from 'react';
-import { FaChevronDown, FaChevronUp } from 'react-icons/fa';
-import { useBodyScrollLock } from '@hooks/useBodyScrollLock';
-import { useEscapeKey } from '@hooks/useEscapeKey';
-import { MAX_TEAM_SIZE, Project, TECHNOLOGIES, YEAR_LABELS } from '@data';
 import {
   ProjectTeamMember,
   transferProjectLeadership,
   updateProjectDetails,
 } from '@/lib/projectService';
+import { MAX_TEAM_SIZE, Project, TECHNOLOGIES, YEAR_LABELS } from '@data';
+import { useBodyScrollLock } from '@hooks/useBodyScrollLock';
+import { useEscapeKey } from '@hooks/useEscapeKey';
+import { useState } from 'react';
+import { FaChevronDown, FaChevronUp } from 'react-icons/fa';
 
 const ALL_TECHNOLOGIES = TECHNOLOGIES.flatMap((group) => group.technologies);
 

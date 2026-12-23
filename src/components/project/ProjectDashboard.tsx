@@ -1,5 +1,11 @@
 'use client';
 
+import { ActivityItem, getProjectOverview, ProjectOverview } from '@/lib/githubService';
+import { getProjectById, getProjectTeamMembers, ProjectTeamMember } from '@/lib/projectService';
+import { SectionContainer } from '@components/Container';
+import { useAuth } from '@context/AuthContext';
+import { formatYearRange, Project } from '@data';
+import { useUserProjects } from '@hooks/useUserProjects';
 import { useCallback, useEffect, useState } from 'react';
 import {
   FaCodeBranch,
@@ -9,12 +15,6 @@ import {
   FaGithub,
   FaStar,
 } from 'react-icons/fa';
-import { formatYearRange, Project } from '@data';
-import { useAuth } from '@context/AuthContext';
-import { useUserProjects } from '@hooks/useUserProjects';
-import { SectionContainer } from '@components/Container';
-import { getProjectById, getProjectTeamMembers, ProjectTeamMember } from '@/lib/projectService';
-import { ActivityItem, getProjectOverview, ProjectOverview } from '@/lib/githubService';
 import ProjectSettingsModal from './ProjectSettingsModal';
 
 const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || 'Open-Sourcery-UMD';

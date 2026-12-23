@@ -1,6 +1,6 @@
 /** Imports are relative because tsx runs this too */
-import { adminDb } from './firebaseAdmin';
 import { resolveRepositoryNames } from '../githubApi';
+import { adminDb } from './firebaseAdmin';
 
 /** Returns old name -> new name. Proposals are skipped: their repository doesn't exist yet. */
 export async function followRepositoryRenames(

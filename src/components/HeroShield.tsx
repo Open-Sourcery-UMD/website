@@ -1,13 +1,13 @@
 'use client';
 
+import { catchShieldGem, getShieldsToday } from '@/lib/gemService';
+import { useAuth } from '@context/AuthContext';
+import { SHIELD_GEMS_PER_DAY, SHIELD_GEMS_PER_SEMESTER } from '@data';
 import Image from 'next/image';
 import Link from 'next/link';
 import { CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { FaGem } from 'react-icons/fa';
-import { useAuth } from '@context/AuthContext';
-import { catchShieldGem, getShieldsToday } from '@/lib/gemService';
-import { SHIELD_GEMS_PER_DAY, SHIELD_GEMS_PER_SEMESTER } from '@data';
 
 /** Fixed, not random, so the server and client render the same markup */
 const SPARKLES = [

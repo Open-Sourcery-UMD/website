@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
 import MessagePage, { MESSAGE_BUTTON } from '@components/MessagePage';
+import { useEffect } from 'react';
 
 /** Stands in for a page that crashed, leaving the navbar and footer working */
 export default function ErrorPage({ error, reset }: { error: Error; reset: () => void }) {

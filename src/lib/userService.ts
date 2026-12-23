@@ -1,15 +1,15 @@
 'use client';
 
+import { User } from '@/types/users';
 import { auth, db } from '@firebaseConfig';
-import { doc, getDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import {
   EmailAuthProvider,
+  User as FirebaseUser,
   reauthenticateWithCredential,
   sendEmailVerification,
   signInWithEmailAndPassword,
-  User as FirebaseUser,
 } from 'firebase/auth';
-import { User } from '@/types/users';
+import { doc, getDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { authorizedFetch, postAuthorized } from './apiClient';
 import type { ProfileFields } from './server/account';
 import type { DiscordInviteStatus } from './server/discordSync';

@@ -1,6 +1,6 @@
+import { PageContainer, SectionContainer } from '@components/Container';
 import Link from 'next/link';
 import { CSSProperties, ReactNode } from 'react';
-import { PageContainer, SectionContainer } from '@components/Container';
 
 const GUIDE_TONES = {
   orange: { light: '#ffc98a', deep: '#f4832b', ink: '#b35a12' },

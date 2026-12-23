@@ -1,8 +1,8 @@
 'use client';
 
-import Link from 'next/link';
-import { HiOutlineUser, HiOutlineCog } from 'react-icons/hi';
 import { useAuth } from '@context/AuthContext';
+import Link from 'next/link';
+import { HiOutlineCog, HiOutlineUser } from 'react-icons/hi';
 import NavDropdown from './NavDropdown';
 
 /** Where someone signed out can go from the account menu */

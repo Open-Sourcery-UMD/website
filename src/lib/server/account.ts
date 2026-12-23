@@ -1,9 +1,9 @@
+import { GRADUATE_STUDENT, isGitHubUsername, MAX_TOPICS } from '@/data';
+import { getGitHubAccount, getRepositoryMembershipMap, GitHubAccount } from '@/lib/githubApi';
 import { createHash } from 'crypto';
 import { DocumentData } from 'firebase-admin/firestore';
 import { adminAuth, adminDb } from './firebaseAdmin';
 import { HttpError } from './httpErrors';
-import { getGitHubAccount, getRepositoryMembershipMap, GitHubAccount } from '@/lib/githubApi';
-import { GRADUATE_STUDENT, isGitHubUsername, MAX_TOPICS } from '@/data';
 
 const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || 'Open-Sourcery-UMD';
 

@@ -1,18 +1,18 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
 import { CREST_MAX_WIDTH, placeCrest } from '@/lib/heroCrest';
+import { useEffect, useRef, useState } from 'react';
 
 import { PageContainer, SectionContainer } from '@components/Container';
-import ExploreLink from '@components/ExploreLink';
-import Link from 'next/link';
-import { TitleSubtitle } from '@components/TitleSubtitle';
-import { GradientBox } from '@components/GradientBox';
 import EventsCalendar from '@components/EventsCalendar';
+import ExploreLink from '@components/ExploreLink';
+import { GradientBox } from '@components/GradientBox';
 import HeroShield from '@components/HeroShield';
 import ProjectDashboard from '@components/project/ProjectDashboard';
-import Image from 'next/image';
+import { TitleSubtitle } from '@components/TitleSubtitle';
 import { useAuth } from '@context/AuthContext';
+import Image from 'next/image';
+import Link from 'next/link';
 
 const Home = () => {
   const { firestoreUser } = useAuth();

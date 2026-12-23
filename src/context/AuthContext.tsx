@@ -1,10 +1,10 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
-import { onAuthStateChanged, signOut, User as FirebaseUser } from 'firebase/auth';
+import { User } from '@/types/users';
 import { auth } from '@firebaseConfig';
 import { getUserProfile } from '@lib/userService';
-import { User } from '@/types/users';
+import { User as FirebaseUser, onAuthStateChanged, signOut } from 'firebase/auth';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 
 type AuthContextType = {
   firebaseUser: FirebaseUser | null;

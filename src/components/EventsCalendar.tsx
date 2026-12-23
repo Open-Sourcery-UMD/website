@@ -1,14 +1,14 @@
 'use client';
 
-import Link from 'next/link';
-import { GoArrowUpRight } from 'react-icons/go';
 import { useEvents } from '@/context/EventContext';
-import { useState } from 'react';
+import { CLUB_TIME_ZONE } from '@/data';
+import { eventTime, isAllDayEvent } from '@/lib/eventService';
+import { CalendarEvent } from '@/types/events';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
-import { CalendarEvent } from '@/types/events';
-import { eventTime, isAllDayEvent } from '@/lib/eventService';
-import { CLUB_TIME_ZONE } from '@/data';
+import Link from 'next/link';
+import { useState } from 'react';
+import { GoArrowUpRight } from 'react-icons/go';
 
 // Both in the club's time zone: the events are in Maryland, wherever they're
 // being read about from

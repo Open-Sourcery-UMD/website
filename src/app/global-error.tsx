@@ -1,7 +1,7 @@
 'use client';
 
-import '@styles/globals.css';
 import MessagePage, { MESSAGE_BUTTON } from '@components/MessagePage';
+import '@styles/globals.css';
 
 /** Replaces the whole document, so it needs its own html and body */
 export default function GlobalError({ reset }: { error: Error; reset: () => void }) {

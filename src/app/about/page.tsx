@@ -1,8 +1,8 @@
-import type { Metadata } from 'next';
-import { CSSProperties, ReactNode } from 'react';
+import { DEVELOPER_GUIDE_SECTIONS, LEAD_DEVELOPER_GUIDE_SECTIONS } from '@/lib/guides';
 import { PageContainer, SectionContainer } from '@components/Container';
 import { GuideCard } from '@components/guides/GuideParts';
-import { DEVELOPER_GUIDE_SECTIONS, LEAD_DEVELOPER_GUIDE_SECTIONS } from '@/lib/guides';
+import type { Metadata } from 'next';
+import { CSSProperties, ReactNode } from 'react';
 
 export const metadata: Metadata = {
   title: 'About | Open Sourcery',

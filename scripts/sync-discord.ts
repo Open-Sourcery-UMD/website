@@ -1,9 +1,3 @@
-import { adminDb } from '../src/lib/server/firebaseAdmin';
-import {
-  getOrganizationRepositories,
-  getRepositoryMembership,
-  RepositoryMembership,
-} from '../src/lib/githubApi';
 import {
   addRole,
   channelNameFor,
@@ -13,7 +7,13 @@ import {
   normalizeDiscordUsername,
   removeRole,
 } from '../src/lib/discordApi';
+import {
+  getOrganizationRepositories,
+  getRepositoryMembership,
+  RepositoryMembership,
+} from '../src/lib/githubApi';
 import { ChannelProject, syncProjectChannel } from '../src/lib/server/discordSync';
+import { adminDb } from '../src/lib/server/firebaseAdmin';
 import { followRepositoryRenames } from '../src/lib/server/repositoryNames';
 
 /** Pass --dry-run to only print what would change */

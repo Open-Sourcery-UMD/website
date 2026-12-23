@@ -1,24 +1,24 @@
 'use client';
 
-import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { FirebaseError } from 'firebase/app';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { auth } from '@firebaseConfig';
-import { checkDiscordMembership, saveProfile, sendVerificationEmail } from '@lib/userService';
 import type { DiscordInviteStatus } from '@/lib/server/discordSync';
-import { FaDiscord } from 'react-icons/fa';
-import { getGitHubUser, GITHUB_NOT_FOUND, inviteUserToOrganization } from '@lib/githubService';
-import { checkDiscordUsername, DISCORD_NOT_FOUND_HINT } from '@lib/discordService';
-import { MAX_TOPICS, TECHNOLOGIES, TOPICS, getGraduationYearOptions } from '@data';
 import FormHeader from '@components/forms/FormHeader';
 import FormSection from '@components/forms/FormSection';
-import TextQuestion from '@components/forms/TextQuestion';
 import MultipleChoiceQuestion from '@components/forms/MultipleChoiceQuestion';
-import SelectMultipleQuestion from '@components/forms/SelectMultipleQuestion';
 import SearchSelectQuestion from '@components/forms/SearchSelectQuestion';
+import SelectMultipleQuestion from '@components/forms/SelectMultipleQuestion';
+import TextQuestion from '@components/forms/TextQuestion';
 import { useAuth } from '@context/AuthContext';
+import { getGraduationYearOptions, MAX_TOPICS, TECHNOLOGIES, TOPICS } from '@data';
+import { auth } from '@firebaseConfig';
+import { checkDiscordUsername, DISCORD_NOT_FOUND_HINT } from '@lib/discordService';
+import { getGitHubUser, GITHUB_NOT_FOUND, inviteUserToOrganization } from '@lib/githubService';
+import { checkDiscordMembership, saveProfile, sendVerificationEmail } from '@lib/userService';
+import { FirebaseError } from 'firebase/app';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { FaDiscord } from 'react-icons/fa';
 
 interface SignUpFormData {
   email: string;

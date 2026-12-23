@@ -1,9 +1,9 @@
 'use client';
 
-import Link from 'next/link';
-import { ReactNode } from 'react';
 import { useBodyScrollLock } from '@hooks/useBodyScrollLock';
 import { useEscapeKey } from '@hooks/useEscapeKey';
+import Link from 'next/link';
+import { ReactNode } from 'react';
 
 const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || 'Open-Sourcery-UMD';
 

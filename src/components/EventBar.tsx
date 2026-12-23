@@ -1,12 +1,12 @@
 'use client';
 
+import { CalendarEvent } from '@/types/events';
+import { useAuth } from '@context/AuthContext';
+import { useEvents } from '@context/EventContext';
+import { eventGemValue } from '@data';
 import Link from 'next/link';
 import { CSSProperties, useEffect, useRef, useState } from 'react';
 import { FaGem } from 'react-icons/fa';
-import { useEvents } from '@context/EventContext';
-import { useAuth } from '@context/AuthContext';
-import { eventGemValue } from '@data';
-import { CalendarEvent } from '@/types/events';
 import EventCheckinModal from './EventCheckinModal';
 
 /** How long the confirmation stays up before it sees itself out */

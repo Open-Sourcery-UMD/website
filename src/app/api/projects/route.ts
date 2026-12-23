@@ -1,5 +1,3 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { requireUser } from '@/lib/server/requestAuth';
 import { errorResponse, HttpError } from '@/lib/server/httpErrors';
 import {
   joinProject,
@@ -10,6 +8,8 @@ import {
   updateProjectDetails,
   withdrawProposal,
 } from '@/lib/server/memberActions';
+import { requireUser } from '@/lib/server/requestAuth';
+import { NextRequest, NextResponse } from 'next/server';
 
 export async function POST(request: NextRequest) {
   try {

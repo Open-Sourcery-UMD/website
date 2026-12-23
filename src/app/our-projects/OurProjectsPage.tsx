@@ -1,14 +1,5 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import { PageContainer, SectionContainer } from '@components/Container';
-import { leavingProject, Project } from '@data';
-import { CardMembership, ProjectCard } from '@components/ProjectCard';
-import JoinedProjectModal from '@components/project/JoinedProjectModal';
-import ProjectSettingsModal from '@components/project/ProjectSettingsModal';
-import Link from 'next/link';
-import { useAuth } from '@context/AuthContext';
-import { useUserProjects } from '@hooks/useUserProjects';
 import { logInPath } from '@/lib/authRedirect';
 import {
   getFirestoreProjects,
@@ -19,6 +10,15 @@ import {
   ProjectLead,
   ProjectTeamMember,
 } from '@/lib/projectService';
+import { PageContainer, SectionContainer } from '@components/Container';
+import { CardMembership, ProjectCard } from '@components/ProjectCard';
+import JoinedProjectModal from '@components/project/JoinedProjectModal';
+import ProjectSettingsModal from '@components/project/ProjectSettingsModal';
+import { useAuth } from '@context/AuthContext';
+import { leavingProject, Project } from '@data';
+import { useUserProjects } from '@hooks/useUserProjects';
+import Link from 'next/link';
+import { useCallback, useEffect, useState } from 'react';
 
 const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || 'Open-Sourcery-UMD';
 

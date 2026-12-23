@@ -1,17 +1,17 @@
 'use client';
 
+import { Project } from '@/data';
 import { db } from '@/firebaseConfig';
 import { collection, doc, DocumentData, getDoc, getDocs, query, where } from 'firebase/firestore';
-import { Project } from '@/data';
+import { authorizedFetch, postAuthorized } from './apiClient';
 import {
   getOrganizationRepositories,
   getRepositoryMembershipMap,
   RepositoryMembership,
 } from './githubService';
-import { authorizedFetch, postAuthorized } from './apiClient';
 // Type-only, so none of the server code reaches the browser bundle
-import type { LeadProfile, TeamMember } from './server/profiles';
 import type { JoinResult } from './server/memberActions';
+import type { LeadProfile, TeamMember } from './server/profiles';
 
 export type ProjectLead = LeadProfile;
 export type ProjectTeamMember = TeamMember;

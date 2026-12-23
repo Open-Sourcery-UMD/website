@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import Link from 'next/link';
-import { HiOutlineCog, HiOutlineUser } from 'react-icons/hi';
 import { useAuth } from '@context/AuthContext';
 import { useEscapeKey } from '@hooks/useEscapeKey';
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { HiOutlineCog, HiOutlineUser } from 'react-icons/hi';
 import { navigationItems } from './Navbar';
 import { ACCOUNT_ITEMS } from './NavbarIcon';
 

@@ -1,5 +1,5 @@
-import { CalendarEvent } from '@/types/events';
 import { clubDate } from '@/data';
+import { CalendarEvent } from '@/types/events';
 
 export const UPCOMING_EVENTS = 4;
 

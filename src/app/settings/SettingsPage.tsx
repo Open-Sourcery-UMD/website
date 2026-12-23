@@ -1,15 +1,13 @@
 'use client';
 
-import { ReactNode, useState, useEffect } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '@context/AuthContext';
-import { ProfileFields, saveProfile } from '@lib/userService';
-import { getGitHubUser, GITHUB_NOT_FOUND } from '@lib/githubService';
-import { checkDiscordUsername, DISCORD_NOT_FOUND_HINT } from '@lib/discordService';
 import { leaveProject, withdrawProposal } from '@/lib/projectService';
-import { useUserProjects } from '@hooks/useUserProjects';
-import { UNSAVED_CHANGES_MESSAGE, useUnsavedChangesWarning } from '@hooks/useUnsavedChangesWarning';
+import DeleteAccountDialog from '@components/DeleteAccountDialog';
+import MultipleChoiceQuestion from '@components/forms/MultipleChoiceQuestion';
+import SearchSelectQuestion from '@components/forms/SearchSelectQuestion';
+import SelectMultipleQuestion from '@components/forms/SelectMultipleQuestion';
+import TextQuestion from '@components/forms/TextQuestion';
+import VerificationGate from '@components/VerificationGate';
+import { useAuth } from '@context/AuthContext';
 import {
   getGraduationYearOptions,
   leadCannotDeleteMessage,
@@ -19,12 +17,14 @@ import {
   TECHNOLOGIES,
   TOPICS,
 } from '@data';
-import TextQuestion from '@components/forms/TextQuestion';
-import MultipleChoiceQuestion from '@components/forms/MultipleChoiceQuestion';
-import SelectMultipleQuestion from '@components/forms/SelectMultipleQuestion';
-import SearchSelectQuestion from '@components/forms/SearchSelectQuestion';
-import DeleteAccountDialog from '@components/DeleteAccountDialog';
-import VerificationGate from '@components/VerificationGate';
+import { UNSAVED_CHANGES_MESSAGE, useUnsavedChangesWarning } from '@hooks/useUnsavedChangesWarning';
+import { useUserProjects } from '@hooks/useUserProjects';
+import { checkDiscordUsername, DISCORD_NOT_FOUND_HINT } from '@lib/discordService';
+import { getGitHubUser, GITHUB_NOT_FOUND } from '@lib/githubService';
+import { ProfileFields, saveProfile } from '@lib/userService';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { ReactNode, useEffect, useState } from 'react';
 
 /** Keeps an out-of-range saved year selectable, so saving doesn't clear it */
 function graduationYearOptions(current: string): string[] {
