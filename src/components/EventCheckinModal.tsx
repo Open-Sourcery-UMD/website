@@ -2,16 +2,15 @@
 
 import { CSSProperties, useState } from 'react';
 import { useBodyScrollLock } from '@hooks/useBodyScrollLock';
+import { useEscapeKey } from '@hooks/useEscapeKey';
 import { CalendarEvent } from '@/types/events';
-import { useAuth } from '@context/AuthContext';
-import { doc, updateDoc, arrayUnion } from 'firebase/firestore';
-import { db } from '@/firebaseConfig';
+import { postAuthorized } from '@/lib/apiClient';
 
 interface EventCheckinModalProps {
   event: CalendarEvent;
   onClose: () => void;
   /** The bar takes it from here: it shows the confirmation, then bows out */
-  onCheckedIn: () => void;
+  onCheckedIn: (attended: CalendarEvent) => void;
 }
 
 export default function EventCheckinModal({
@@ -19,32 +18,32 @@ export default function EventCheckinModal({
   onClose,
   onCheckedIn,
 }: EventCheckinModalProps) {
-  const { firebaseUser } = useAuth();
-
   // The page behind stays put while this is open
   useBodyScrollLock(true);
 
   const [status, setStatus] = useState<'loading' | 'error' | 'idle'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
+  useEscapeKey(status !== 'loading', onClose);
 
   const handleCheckin = async () => {
-    if (!firebaseUser?.uid || status === 'loading') return;
+    if (status === 'loading') return;
 
     setStatus('loading');
     setErrorMessage('');
 
     try {
-      const userRef = doc(db, 'users', firebaseUser.uid);
-
-      await updateDoc(userRef, {
-        eventsAttended: arrayUnion(event),
-      });
-
-      setStatus('idle');
-      onCheckedIn();
-    } catch {
+      // The server reads the event off the calendar itself, and records it
+      onCheckedIn(
+        await postAuthorized<CalendarEvent>('/api/events', {
+          action: 'checkIn',
+          eventId: event.id,
+        })
+      );
+    } catch (error) {
       setStatus('error');
-      setErrorMessage('Failed to check in. Please try again.');
+      setErrorMessage(
+        error instanceof Error ? error.message : 'Failed to check in. Please try again.'
+      );
     }
   };
 
@@ -54,10 +53,13 @@ export default function EventCheckinModal({
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="checkin-title"
         className="surface border rounded-2xl p-8 max-w-md w-full mx-4 max-h-[85dvh] overflow-y-auto overscroll-contain"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="text-2xl font-bold text-graphite mb-2">
+        <h2 id="checkin-title" className="text-2xl font-bold text-graphite mb-2">
           Event Check-In
         </h2>
         <p className="text-graphite-soft mb-6">{event.summary}</p>

@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { CSSProperties, useEffect, useState } from 'react';
+import { CSSProperties, useEffect, useRef, useState } from 'react';
 import { FaGem } from 'react-icons/fa';
 import { useEvents } from '@context/EventContext';
 import { useAuth } from '@context/AuthContext';
 import { eventGemValue } from '@data';
+import { CalendarEvent } from '@/types/events';
 import EventCheckinModal from './EventCheckinModal';
 
 /** How long the confirmation stays up before it sees itself out */
@@ -14,13 +15,51 @@ const CONFIRMATION_MS = 4000;
 const FADE_MS = 400;
 
 export default function EventBar() {
-  const { currentEvent } = useEvents();
+  const { currentEvents } = useEvents();
   const { firebaseUser, firestoreUser } = useAuth();
+  // Dismissed here, or checked in to: the bar is finished with these
+  const [doneIds, setDoneIds] = useState<string[]>([]);
+  // The one being checked in to stays up until its confirmation has been
+  // read, even if the event ends in the meantime
+  const [active, setActive] = useState<CalendarEvent | null>(null);
 
+  if (!firebaseUser) return null;
+
+  const waiting = currentEvents.find(
+    (event) =>
+      !doneIds.includes(event.id) &&
+      // Checked in on an earlier visit or another device
+      !firestoreUser?.eventsAttended?.some((attended) => attended.id === event.id)
+  );
+  const event = active ?? waiting;
+  if (!event) return null;
+
+  return (
+    <EventNotice
+      key={event.id}
+      event={event}
+      onEngage={() => setActive(event)}
+      onDone={() => {
+        setDoneIds((ids) => [...ids, event.id]);
+        setActive(null);
+      }}
+    />
+  );
+}
+
+interface EventNoticeProps {
+  event: CalendarEvent;
+  /** They've started checking in */
+  onEngage: () => void;
+  /** Faded out for good */
+  onDone: () => void;
+}
+
+function EventNotice({ event, onEngage, onDone }: EventNoticeProps) {
+  const { setFirestoreUser } = useAuth();
   const [showModal, setShowModal] = useState(false);
   const [justCheckedIn, setJustCheckedIn] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const [gone, setGone] = useState(false);
 
   // The confirmation is a send-off, not a fixture: it fades once it's read
   useEffect(() => {
@@ -30,26 +69,19 @@ export default function EventBar() {
   }, [justCheckedIn]);
 
   // Every path out of the bar ends the same way, fade included
+  const finish = useRef(onDone);
+  useEffect(() => {
+    finish.current = onDone;
+  });
   useEffect(() => {
     if (!leaving) return;
-    const timer = setTimeout(() => setGone(true), FADE_MS);
+    const timer = setTimeout(() => finish.current(), FADE_MS);
     return () => clearTimeout(timer);
   }, [leaving]);
-
-  if (!currentEvent || !firebaseUser || gone) return null;
-
-  // Checked in on an earlier visit or another device: nothing left to ask for
-  const alreadyCheckedIn = firestoreUser?.eventsAttended?.some(
-    (attended) => attended.id === currentEvent.id
-  );
-  if (alreadyCheckedIn && !justCheckedIn) return null;
 
   return (
     <>
       <div
-        // Above every overlay on the site: a live event outranks them all.
-        // Its own dialog is the exception - the bar has nothing left to say
-        // while that's open, and would otherwise hang over the dimmed page.
         className={`fixed inset-x-0 top-24 z-[70] flex justify-center px-4 transition-all duration-300 ${
           leaving || showModal ? 'pointer-events-none -translate-y-2 opacity-0' : 'opacity-100'
         }`}
@@ -71,7 +103,7 @@ export default function EventBar() {
               <FaGem className="shrink-0 text-ycs-green" aria-hidden />
               <span className="font-semibold text-graphite">You&apos;re checked in</span>
               <span className="font-display font-bold text-ycs-green">
-                +{eventGemValue(currentEvent.summary)} Gems
+                +{eventGemValue(event.summary)} Gems
               </span>
             </Link>
           ) : (
@@ -83,12 +115,15 @@ export default function EventBar() {
               </span>
 
               <span className="min-w-0 truncate text-sm text-graphite-soft">
-                <span className="font-semibold text-graphite">{currentEvent.summary}</span>{' '}
+                <span className="font-semibold text-graphite">{event.summary}</span>{' '}
                 is happening now
               </span>
 
               <button
-                onClick={() => setShowModal(true)}
+                onClick={() => {
+                  onEngage();
+                  setShowModal(true);
+                }}
                 className="y2k-button shrink-0 px-4 py-1.5 text-sm font-semibold text-white"
                 style={{ '--btn-deep': '#39A393' } as CSSProperties}
               >
@@ -109,9 +144,13 @@ export default function EventBar() {
 
       {showModal && (
         <EventCheckinModal
-          event={currentEvent}
+          event={event}
           onClose={() => setShowModal(false)}
-          onCheckedIn={() => {
+          onCheckedIn={(attended) => {
+            // So the bar knows without the profile being read again
+            setFirestoreUser(
+              (user) => user && { ...user, eventsAttended: [...(user.eventsAttended ?? []), attended] }
+            );
             setShowModal(false);
             setJustCheckedIn(true);
           }}

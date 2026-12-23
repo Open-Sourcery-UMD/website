@@ -1,19 +1,13 @@
 import { NextResponse } from "next/server";
 
-/**
- * An error whose message is safe to show the user, with the status to send.
- */
+/** The message is shown to the user */
 export class HttpError extends Error {
   constructor(public status: number, message: string) {
     super(message);
   }
 }
 
-/**
- * Turns a thrown error into a response. Only HttpError messages reach the
- * client; anything else is logged and reported generically, so internal
- * details (GitHub responses, stack traces) aren't leaked.
- */
+/** Only HttpError messages reach the client */
 export function errorResponse(error: unknown): NextResponse {
   if (error instanceof HttpError) {
     return NextResponse.json({ error: error.message }, { status: error.status });

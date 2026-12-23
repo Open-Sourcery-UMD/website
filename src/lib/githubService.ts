@@ -1,9 +1,3 @@
-/**
- * Client-side GitHub service.
- * All operations go through /api/github which handles authentication server-side.
- * Joining and leaving projects live in projectService (/api/projects).
- */
-
 import { authorizedFetch, postAuthorized } from './apiClient';
 // Type-only: response shapes are declared once, beside the server code that
 // builds them, and nothing from that module reaches the browser bundle
@@ -15,34 +9,27 @@ import type {
 
 export type { ActivityItem, ProjectOverview, RepositoryMembership };
 
-/**
- * Validates if a GitHub username exists
- */
-export async function getGitHubUser(username: string): Promise<boolean> {
+/** Null if GitHub couldn't be asked */
+export async function getGitHubUser(username: string): Promise<boolean | null> {
   try {
     const response = await fetch(
       `/api/github?action=validateUser&username=${encodeURIComponent(username)}`
     );
-    if (!response.ok) return false;
+    if (!response.ok) return null;
     const data = await response.json();
     return data.exists;
   } catch (error) {
     console.error(`Error checking GitHub user ${username}:`, error);
-    return false;
+    return null;
   }
 }
 
-/**
- * Invites the signed-in user's own GitHub account (from their profile) to the
- * GitHub organization
- */
+export const GITHUB_NOT_FOUND = 'GitHub user not found. Please check your username.';
+
 export async function inviteUserToOrganization(): Promise<void> {
   await postAuthorized("/api/github", { action: "inviteOrg" });
 }
 
-/**
- * Fetches all repository names in the organization
- */
 export async function getOrganizationRepositories(): Promise<string[]> {
   try {
     const response = await fetch("/api/github?action=orgRepos");
@@ -60,12 +47,6 @@ interface RepositoryMembershipMap {
   failed: string[];
 }
 
-/**
- * Gets the membership of several repositories at once.
- *
- * Pass `fresh` to bypass the server's short-lived cache when a stale answer
- * would be unsafe (e.g. checking whether someone may join a project).
- */
 export async function getRepositoryMembershipMap(
   repos: string[],
   options: { fresh?: boolean } = {}
@@ -97,11 +78,9 @@ const EMPTY_OVERVIEW: ProjectOverview = {
   commits: [],
   pullRequests: [],
   issues: [],
+  openCounts: null,
 };
 
-/**
- * Gets repository details, recent commits and recent issues/PRs for a project
- */
 export async function getProjectOverview(
   repo: string
 ): Promise<ProjectOverview> {

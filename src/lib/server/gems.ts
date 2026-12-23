@@ -1,15 +1,3 @@
-/**
- * Gem totals, computed on the server.
- *
- * Profiles are owner-only in Firestore, so anything that needs other people's
- * attendance or GitHub activity - the leaderboard especially - can't be put
- * together in the browser. Keeping the whole formula here also means there's
- * one implementation rather than a browser copy and a server copy.
- *
- * The values themselves live in GEM_VALUES (data.ts), shared with the gems
- * page's explainer. Each action is returned with its own amount so the page
- * never has to work it out by parsing the description.
- */
 import { DocumentData } from "firebase-admin/firestore";
 import { adminDb } from "./firebaseAdmin";
 import {
@@ -30,6 +18,7 @@ import {
   getUserRepositoryActivity,
   OutsidePR,
 } from "@/lib/githubApi";
+import { eventTime } from "@/lib/eventService";
 
 const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || "Open-Sourcery-UMD";
 
@@ -45,10 +34,6 @@ export interface GemAction {
   gems: number;
   /** Set on lines that aggregate several of the same thing */
   unit?: "issue" | "PR" | "review" | "shield";
-  /**
-   * The day it happened, or the first and last days for several pull
-   * requests, ready to show. Lines that only have a semester's count have none.
-   */
   date?: string;
   /** The latest moment behind `date`, ISO, which is what the log sorts on */
   at?: string;
@@ -74,21 +59,12 @@ type MembershipIndex = Map<string, string[]>;
 /** Repository -> lowercased login -> teammates' pull requests they reviewed */
 type ReviewIndex = Map<string, Map<string, number>>;
 
-/**
- * Everything about the club's project repositories that scoring needs, read
- * once and shared by every member of a leaderboard run rather than fetched
- * per person.
- */
 interface ProjectIndex {
   membership: MembershipIndex;
   reviews: ReviewIndex;
 }
 
-/**
- * Every repository the club has a project for, under its current name. A
- * leftover project record with a repository's old name would otherwise score
- * the same work twice.
- */
+/** Current names only, or a renamed repository would be counted twice */
 async function projectRepoNames(): Promise<string[]> {
   const snapshot = await adminDb().collection("projects").get();
   return getCurrentRepositoryNames(
@@ -135,10 +111,6 @@ async function buildReviewIndex(repos: string[], startDate: Date): Promise<Revie
   return index;
 }
 
-/**
- * Whether a repository (owner/name) belongs to the Open Sourcery org, which is
- * what makes a PR count as one into another Open Sourcery project
- */
 function isOrgRepository(fullName: string): boolean {
   return fullName.toLowerCase().startsWith(`${GITHUB_ORG.toLowerCase()}/`);
 }
@@ -149,11 +121,6 @@ function formatDate(value: string | Date): string {
   return new Date(value).toLocaleDateString("en-US", { timeZone: CLUB_TIME_ZONE });
 }
 
-/**
- * When a set of pull requests merged: "10/2/2026 - 12/12/2026", or the one
- * day if they all landed on it. Only this semester's are ever passed in, so a
- * range starts at the first one that earned gems, not the first ever.
- */
 function mergedBetween(mergedAt: string[]): Pick<GemAction, "date" | "at"> {
   // ISO timestamps compare chronologically as strings
   const inOrder = [...mergedAt].sort();
@@ -162,17 +129,10 @@ function mergedBetween(mergedAt: string[]): Pick<GemAction, "date" | "at"> {
   return { date: from === to ? to : `${from} - ${to}`, at: last };
 }
 
-/**
- * The repositories whose PRs count as "outside" for a login: everything except
- * their own projects, which are scored separately
- */
 function ownRepos(index: MembershipIndex, login: string): string[] {
   return (index.get(login.toLowerCase()) ?? []).map((repo) => `${GITHUB_ORG}/${repo}`);
 }
 
-/**
- * Looks up merged outside PRs for a set of logins in a few batched requests
- */
 function fetchOutsidePRs(
   logins: string[],
   index: MembershipIndex,
@@ -184,13 +144,7 @@ function fetchOutsidePRs(
   );
 }
 
-/**
- * Dated lines first, newest at the top, then the summaries that cover the
- * whole semester, alphabetically.
- *
- * Sorting on the timestamps rather than on the dates as shown is what keeps
- * 10/1 above 9/2: as text, "1" comes before "9".
- */
+/** Sorts on timestamps: as text, 10/1 would come before 9/2 */
 function byRecency(a: GemAction, b: GemAction): number {
   // ISO timestamps compare chronologically as strings
   if (a.at && b.at) return b.at.localeCompare(a.at);
@@ -227,15 +181,14 @@ async function computeFromProfile(
     const countedEventIds = new Set<string>();
 
     for (const event of profile.eventsAttended) {
-      const eventDateStr = event?.start?.dateTime || event?.start?.date;
-      if (!eventDateStr) continue;
+      if (!event?.start?.dateTime && !event?.start?.date) continue;
 
       if (event.id) {
         if (countedEventIds.has(event.id)) continue;
         countedEventIds.add(event.id);
       }
 
-      const eventDate = new Date(eventDateStr);
+      const eventDate = eventTime(event.start);
       if (eventDate < startDate) continue;
 
       const gems = eventGemValue(String(event.summary || ""));
@@ -340,11 +293,6 @@ async function computeFromProfile(
   };
 }
 
-/**
- * Gems caught on the home page this semester. The stored count belongs to the
- * semester it was earned in, so it falls away with everything else at the
- * turn of the term.
- */
 function shieldGemsThisSemester(profile: DocumentData, startDate: Date): number {
   const shields = profile.shieldGems;
   if (!shields || shields.semester !== startDate.toISOString()) return 0;
@@ -353,10 +301,6 @@ function shieldGemsThisSemester(profile: DocumentData, startDate: Date): number 
   return Math.min(Number(shields.total) || 0, SHIELD_GEMS_PER_SEMESTER);
 }
 
-/**
- * The signed-in user's own gems for the current semester, with the actions
- * that earned them
- */
 export async function computeGemBreakdown(uid: string): Promise<GemBreakdown> {
   const startDate = getSemesterStart();
 
@@ -439,18 +383,15 @@ async function computeLeaderboard(): Promise<LeaderboardEntry[]> {
     scored.push(...results);
   }
 
-  return scored.sort((a, b) => b.gems - a.gems).slice(0, LEADERBOARD_SIZE);
+  return scored
+    .filter((entry) => entry.gems > 0)
+    .sort((a, b) => b.gems - a.gems)
+    .slice(0, LEADERBOARD_SIZE);
 }
 
-// Where the standings sit between requests. They used to be held in memory,
-// but a serverless instance handles a handful of requests before it's
-// recycled, so for most visitors the cache was cold and they waited out a full
-// rebuild - the thing the cache existed to avoid. Server-only: `caches` falls
-// under the catch-all deny in firestore.rules.
+// In Firestore because serverless memory rarely outlives a few requests
 const LEADERBOARD_CACHE_DOC = "caches/leaderboard";
-// How long one rebuild may hold the right to run. Long enough for a cold
-// rebuild to finish, short enough that one killed part-way doesn't freeze the
-// standings for long.
+// Long enough for a rebuild, short enough to recover from a killed one
 const REFRESH_LEASE_MS = 5 * 60_000;
 
 interface LeaderboardCache {
@@ -493,14 +434,6 @@ async function writeLeaderboardCache(entries: LeaderboardEntry[]): Promise<void>
   } satisfies LeaderboardCache);
 }
 
-/**
- * The top of the semester's leaderboard, as it was last computed.
- *
- * Scoring everyone takes a GitHub round trip per member, so this only reads
- * the stored standings; rebuilding them happens after the response, in
- * refreshLeaderboardIfStale. Only the first read of a semester has nothing to
- * serve and has to wait for one.
- */
 export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
   const cached = await readLeaderboardCache();
   if (cached) return cached.entries;
@@ -510,14 +443,7 @@ export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
   return entries;
 }
 
-/**
- * Rebuilds the standings if they've gone stale, for a caller that has already
- * served the previous ones - so the wait lands on nobody.
- *
- * The lease is claimed in a transaction, so a burst of visitors starts one
- * rebuild rather than a burst of them. A rebuild cut short with the request it
- * rode on leaves a lease behind, which expires on its own.
- */
+/** Leased, so a burst of visitors starts one rebuild */
 export async function refreshLeaderboardIfStale(): Promise<void> {
   const now = Date.now();
   const semesterStart = getSemesterStart().getTime();
@@ -554,20 +480,12 @@ export interface ShieldGemResult {
   capReached: boolean;
 }
 
-/**
- * The day a shield gem counts towards, in the club's own time zone, so the
- * five reset at midnight in Maryland. en-CA formats as YYYY-MM-DD.
- */
+/** en-CA formats as YYYY-MM-DD */
 function today(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: CLUB_TIME_ZONE }).format(new Date());
 }
 
-/**
- * Awards a gem for catching a green shield, up to five a day.
- *
- * The cap is enforced in a transaction, so quick repeat clicks - or a second
- * tab - can't get past it.
- */
+/** In a transaction, so repeat clicks can't pass the cap */
 export async function awardShieldGem(uid: string): Promise<ShieldGemResult> {
   const ref = adminDb().collection("users").doc(uid);
   const semester = getSemesterStart().toISOString();

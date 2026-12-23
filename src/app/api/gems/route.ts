@@ -47,10 +47,6 @@ export async function GET(request: NextRequest) {
   }
 }
 
-/**
- * Catching a green shield on the home page. The five-a-day cap is enforced
- * on the server, so a page that asked for more would simply be refused.
- */
 export async function POST(request: NextRequest) {
   try {
     const uid = await requireUser(request);

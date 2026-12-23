@@ -1,9 +1,6 @@
-/**
- * Server-side GitHub API implementations.
- * This module uses GITHUB_TOKEN directly and must only run on the server
- * (API routes, scripts, etc). Client code should use githubService.ts instead,
- * which calls /api/github.
- */
+/** Server only: uses GITHUB_TOKEN */
+
+import { isGitHubUsername } from "../data";
 
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
 const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || "Open-Sourcery-UMD";
@@ -18,13 +15,7 @@ function authHeaders(): Record<string, string> {
   };
 }
 
-/**
- * Fetches every page of a paginated GitHub list endpoint.
- *
- * GitHub defaults to 30 items per page, so a single unpaginated request
- * silently truncates anything busier than that. `stopWhen` lets a caller bail
- * out once a page has run past the time window it cares about.
- */
+/** `stopWhen` ends the walk early */
 async function fetchAllPages(
   baseUrl: string,
   stopWhen?: (page: any[]) => boolean
@@ -52,24 +43,57 @@ async function fetchAllPages(
   return all;
 }
 
-/**
- * Validates if a GitHub username exists
- */
-export async function getGitHubUser(username: string): Promise<boolean> {
-  try {
-    const response = await fetch(`${GITHUB_API}/users/${username}`, {
-      headers: authHeaders(),
-    });
-    return response.status === 200;
-  } catch (error) {
-    console.error(`Error checking GitHub user ${username}:`, error);
-    return false;
-  }
+/** "../../repo" here would aim the token at another endpoint, and escaping keeps dots */
+function safeLogin(username: string): string {
+  if (!isGitHubUsername(username)) throw new Error("Not a valid GitHub username");
+  return username;
 }
 
-/**
- * Sends membership invite to GitHub organization
- */
+function isRepositoryName(name: string): boolean {
+  return /^[\w.-]+$/.test(name) && name !== "." && name !== "..";
+}
+
+/** A repository's API address, refusing names that would lead somewhere else */
+function repositoryUrl(owner: string, repo: string): string {
+  if (!isRepositoryName(repo)) throw new Error("Not a valid repository name");
+  return `${GITHUB_API}/repos/${owner}/${repo}`;
+}
+
+export interface GitHubAccount {
+  /** As GitHub spells it */
+  login: string;
+  bio: string;
+}
+
+/** Null when there's no such user; throws when GitHub couldn't answer */
+export async function getGitHubAccount(username: string): Promise<GitHubAccount | null> {
+  if (!isGitHubUsername(username)) return null;
+
+  const response = await fetch(`${GITHUB_API}/users/${username}`, {
+    headers: authHeaders(),
+    cache: "no-store",
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Failed to look up a GitHub user: ${response.status}`);
+
+  const account = await response.json();
+  return { login: account.login, bio: account.bio ?? "" };
+}
+
+/** A renamed repository's old name counts: GitHub still answers to it */
+export async function isRepositoryNameTaken(
+  name: string,
+  org: string = GITHUB_ORG
+): Promise<boolean> {
+  const response = await fetch(repositoryUrl(org, name), {
+    headers: authHeaders(),
+    cache: "no-store",
+  });
+  if (response.status === 404) return false;
+  if (!response.ok) throw new Error(`Failed to check repository ${name}: ${response.status}`);
+  return true;
+}
+
 export async function inviteUserToOrganization(
   username: string,
   org: string = GITHUB_ORG
@@ -80,7 +104,7 @@ export async function inviteUserToOrganization(
   }
 
   const response = await fetch(
-    `${GITHUB_API}/orgs/${org}/memberships/${username}`,
+    `${GITHUB_API}/orgs/${org}/memberships/${safeLogin(username)}`,
     {
       method: "PUT",
       headers: {
@@ -100,27 +124,17 @@ export async function inviteUserToOrganization(
   }
 }
 
-/**
- * Fetches all repository names in the organization
- */
 export async function getOrganizationRepositories(
   org: string = GITHUB_ORG
 ): Promise<string[]> {
   return (await fetchOrganizationRepos(org)).map((repo: any) => repo.name);
 }
 
-/**
- * The given repositories under the names they go by now, each listed once.
- *
- * GitHub keeps answering to a renamed repository's old name, so two names can
- * quietly be the same repository. Only names missing from the org's list need
- * a lookup. One that can't be resolved is kept as it was: a failed request
- * shouldn't make a repository vanish.
- */
-export async function getCurrentRepositoryNames(
+/** Keyed by the name asked about; one that can't be resolved is kept as it was */
+export async function resolveRepositoryNames(
   names: string[],
   org: string = GITHUB_ORG
-): Promise<string[]> {
+): Promise<Map<string, string>> {
   let listed: string[] = [];
   try {
     listed = await getOrganizationRepositories(org);
@@ -129,34 +143,38 @@ export async function getCurrentRepositoryNames(
   }
   const known = new Map(listed.map((name) => [name.toLowerCase(), name]));
 
-  const current = await Promise.all(
-    names.map(async (name) => {
-      const match = known.get(name.toLowerCase());
-      if (match) return match;
+  const resolve = async (name: string): Promise<string> => {
+    const match = known.get(name.toLowerCase());
+    if (match) return match;
 
-      try {
-        const response = await fetch(`${GITHUB_API}/repos/${org}/${name}`, {
-          headers: authHeaders(),
-        });
-        if (!response.ok) return name;
-        const repo: { name: string; owner: { login: string } } = await response.json();
-        // One transferred out of the org isn't the club's under its new name
-        return repo.owner.login.toLowerCase() === org.toLowerCase() ? repo.name : name;
-      } catch (error) {
-        console.error(`Couldn't check whether ${org}/${name} was renamed:`, error);
-        return name;
-      }
-    })
+    try {
+      const response = await fetch(repositoryUrl(org, name), { headers: authHeaders() });
+      if (!response.ok) return name;
+      const repo: { name: string; owner: { login: string } } = await response.json();
+      // One transferred out of the org isn't the club's under its new name
+      return repo.owner.login.toLowerCase() === org.toLowerCase() ? repo.name : name;
+    } catch (error) {
+      console.error(`Couldn't check whether ${org}/${name} was renamed:`, error);
+      return name;
+    }
+  };
+
+  return new Map(
+    await Promise.all(
+      names.map(async (name): Promise<[string, string]> => [name, await resolve(name)])
+    )
   );
-
-  return Array.from(new Set(current));
 }
 
-/**
- * What each repository says about itself, keyed by lowercased name. A
- * repository with no description of its own is left out rather than mapped to
- * an empty string, so callers can tell "says nothing" from "says ''".
- */
+/** The given repositories under their current names, each listed once */
+export async function getCurrentRepositoryNames(
+  names: string[],
+  org: string = GITHUB_ORG
+): Promise<string[]> {
+  return Array.from(new Set((await resolveRepositoryNames(names, org)).values()));
+}
+
+/** Repositories without a description are left out */
 export async function getOrganizationRepositoryDescriptions(
   org: string = GITHUB_ORG
 ): Promise<Map<string, string>> {
@@ -233,9 +251,6 @@ async function fetchOrganizationRepositoryVisibility(
   return visibility;
 }
 
-/**
- * Maps every repository in the org (by lowercased name) to whether it's private
- */
 export async function getOrganizationRepositoryVisibility(
   org: string = GITHUB_ORG
 ): Promise<Map<string, boolean>> {
@@ -254,10 +269,6 @@ export async function getOrganizationRepositoryVisibility(
   return value;
 }
 
-/**
- * Whether a repository may be read through the site's public API: it has to
- * belong to the org and be public
- */
 export async function isPublicOrgRepository(
   repo: string,
   org: string = GITHUB_ORG
@@ -279,21 +290,19 @@ async function getRepositoryInvitations(owner: string, repo: string): Promise<an
   return response.json();
 }
 
-/**
- * Sends write-access invite to a specific repository
- */
+/** "added" for org members; others get an invitation */
 export async function inviteUserToRepository(
   username: string,
   owner: string,
   repo: string
-): Promise<void> {
+): Promise<"invited" | "added"> {
   if (!GITHUB_TOKEN) {
     console.warn("GITHUB_TOKEN not configured, skipping repo invite");
-    return;
+    return "invited";
   }
 
   const response = await fetch(
-    `${GITHUB_API}/repos/${owner}/${repo}/collaborators/${username}`,
+    `${repositoryUrl(owner, repo)}/collaborators/${safeLogin(username)}`,
     {
       method: "PUT",
       headers: {
@@ -311,16 +320,15 @@ export async function inviteUserToRepository(
   }
 
   invalidateRepositoryMembership(owner, repo);
-  console.log(`Invited ${username} to ${owner}/${repo} with write access`);
+  console.log(`Gave ${username} write access to ${owner}/${repo}`);
+  // 201 carries an invitation; 204 means they already have access
+  return response.status === 204 ? "added" : "invited";
 }
 
 // The account behind GITHUB_TOKEN is a collaborator on every repo it manages,
 // but it isn't a developer on any team, so rosters leave it out
 let cachedBotLogin: string | null | undefined;
 
-/**
- * Gets the login of the account the API token belongs to
- */
 async function getAuthenticatedUser(): Promise<string | null> {
   if (cachedBotLogin !== undefined) return cachedBotLogin;
 
@@ -340,14 +348,7 @@ async function getAuthenticatedUser(): Promise<string | null> {
   return cachedBotLogin;
 }
 
-/**
- * Who is on a project, according to its repository.
- *
- * Direct access is the single source of truth for project membership. A
- * pending invitation counts too: joining a project only sends an invite, and
- * the developer has to be treated as on the team from that moment - otherwise
- * they could join a second project before accepting the first.
- */
+/** Pending invitations count, or someone could join a second project first */
 export interface RepositoryMembership {
   /** Direct collaborators, excluding the token's own account */
   collaborators: string[];
@@ -355,9 +356,7 @@ export interface RepositoryMembership {
   pendingInvitees: string[];
 }
 
-// Membership is read on nearly every page, so recent lookups are shared.
-// Entries hold the in-flight promise, which also collapses concurrent requests
-// for the same repository into one GitHub call.
+// Holds in-flight promises, so concurrent lookups share one request
 const MEMBERSHIP_TTL_MS = 30_000;
 const membershipCache = new Map<
   string,
@@ -368,9 +367,6 @@ function membershipKey(owner: string, repo: string): string {
   return `${owner}/${repo}`.toLowerCase();
 }
 
-/**
- * Drops a cached membership lookup, so the next read sees a change right away
- */
 function invalidateRepositoryMembership(owner: string, repo: string) {
   membershipCache.delete(membershipKey(owner, repo));
 }
@@ -379,6 +375,9 @@ async function fetchRepositoryMembership(
   owner: string,
   repo: string
 ): Promise<RepositoryMembership> {
+  // No repository can have such a name, so nobody is on it
+  if (!isRepositoryName(repo)) return { collaborators: [], pendingInvitees: [] };
+
   const [collaboratorsResponse, invitationsResponse, botLogin] =
     await Promise.all([
       fetch(
@@ -428,12 +427,7 @@ async function fetchRepositoryMembership(
   return { collaborators, pendingInvitees };
 }
 
-/**
- * Gets the members of a project's repository.
- *
- * Pass `fresh` to skip the cache when a stale answer would be unsafe, such as
- * checking whether someone is already on a project before they join one.
- */
+/** Pass `fresh` before acting on the answer */
 export async function getRepositoryMembership(
   owner: string,
   repo: string,
@@ -459,12 +453,7 @@ export async function getRepositoryMembership(
   return value;
 }
 
-/**
- * Gets the membership of several repositories at once.
- *
- * Repositories whose lookup failed are listed in `failed` instead of being
- * reported as empty, so callers can tell "nobody is on it" from "unknown".
- */
+/** `failed` lists what couldn't be read, so it isn't mistaken for empty */
 export async function getRepositoryMembershipMap(
   owner: string,
   repos: string[],
@@ -495,12 +484,7 @@ export async function getRepositoryMembershipMap(
   return { membership, failed };
 }
 
-/**
- * Revokes a user's direct access to a repository.
- *
- * Also cancels any invitation they never accepted, since a pending invite
- * would otherwise let them rejoin after leaving.
- */
+/** Also cancels a pending invitation, which would let them rejoin */
 export async function removeUserFromRepository(
   username: string,
   owner: string,
@@ -513,7 +497,7 @@ export async function removeUserFromRepository(
 
   // Independent requests, so revoke access and look up invitations together
   const [response, invitations] = await Promise.all([
-    fetch(`${GITHUB_API}/repos/${owner}/${repo}/collaborators/${username}`, {
+    fetch(`${repositoryUrl(owner, repo)}/collaborators/${safeLogin(username)}`, {
       method: "DELETE",
       headers: authHeaders(),
     }),
@@ -553,9 +537,6 @@ export async function removeUserFromRepository(
   console.log(`Removed ${username}'s access to ${owner}/${repo}`);
 }
 
-/**
- * Gets user's activity in a repository since a date
- */
 export async function getUserRepositoryActivity(
   username: string,
   repo: string,
@@ -571,14 +552,8 @@ export async function getUserRepositoryActivity(
     // GitHub logins are case-insensitive, so compare them lowercased
     const login = username.toLowerCase();
 
-    // The issues endpoint honors `creator`, but its `since` filters on
-    // updated_at - an issue opened last semester and commented on this one
-    // still comes back, so created_at has to be checked here.
-    //
-    // The pulls endpoint silently ignores `creator` and `since` - it accepts
-    // neither - so every filter has to be applied to the response ourselves.
-    // Without the author check, every developer on a project is credited with
-    // the whole team's merged PRs.
+    // `since` filters issues on updated_at, and the pulls endpoint ignores `creator`
+    // and `since`, so both are filtered again below.
     const [issues, prs] = await Promise.all([
       fetchAllPages(
         `${GITHUB_API}/repos/${owner}/${repoName}/issues` +
@@ -628,22 +603,8 @@ export interface OutsidePR {
 // fits in a handful of requests, small enough that each finishes promptly.
 const GRAPHQL_SEARCH_BATCH = 25;
 
-// GitHub usernames: letters, digits and single hyphens, at most 39 characters
-const GITHUB_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
-
-/**
- * Merged PRs into public repositories for many users at once, leaving out
- * the repositories listed for them (their own projects, counted separately)
- * and everything under their own account.
- *
- * REST search allows 30 requests a minute, so a search per member silently
- * dropped most people's results - 76 of 105 refused on one leaderboard run.
- * GraphQL carries many aliased searches in one request, at about a point
- * apiece from a 5,000-point hourly budget.
- *
- * Returns a map keyed by lowercased login. A login absent from the map
- * couldn't be looked up, and callers must not read that as "no PRs".
- */
+// GraphQL because REST search's 30 requests a minute dropped most members.
+// A login missing from the map couldn't be looked up; it doesn't mean "no PRs".
 export async function getMergedPRsInOtherReposBatch(
   requests: { login: string; excludeRepos: string[] }[],
   since: Date
@@ -657,7 +618,7 @@ export async function getMergedPRsInOtherReposBatch(
   for (const request of requests) {
     const login = request.login.trim();
     const key = login.toLowerCase();
-    if (!GITHUB_LOGIN.test(login)) {
+    if (!isGitHubUsername(login)) {
       results.set(key, []);
       continue;
     }
@@ -730,25 +691,10 @@ export async function getMergedPRsInOtherReposBatch(
   return results;
 }
 
-/**
- * Pull requests fetched per page when counting reviews, and the most pages
- * we'll walk back through for one repository
- */
 const REVIEW_PAGE_SIZE = 50;
 const REVIEW_MAX_PAGES = 10;
 
-/**
- * How many of their teammates' pull requests each person reviewed in a
- * repository since a given date, keyed by lowercased login.
- *
- * Distinct pull requests, not review submissions: leaving five comments on
- * one pull request is one review's worth of credit, not five. Reviews of
- * one's own pull request don't count.
- *
- * Pull requests come back newest-updated first, and submitting a review bumps
- * updated_at, so the walk stops at the first one that hasn't been touched
- * since the window opened.
- */
+/** Counts distinct PRs, not review submissions, and skips reviews of one's own */
 export async function getReviewCountsForRepo(
   repo: string,
   since: Date
@@ -864,11 +810,44 @@ export interface ProjectOverview {
   commits: CommitSummary[];
   pullRequests: ActivityItem[];
   issues: ActivityItem[];
+  /** Everything open, not just what the lists above reach; null if unknown */
+  openCounts: OpenCounts | null;
 }
 
-/**
- * Gets repository metadata (stars, description, language, ...)
- */
+export interface OpenCounts {
+  pullRequests: number;
+  issues: number;
+}
+
+/** The lists only hold recently updated items, so they can't be counted */
+async function getOpenCounts(owner: string, repo: string): Promise<OpenCounts | null> {
+  try {
+    const response = await fetch(`${GITHUB_API}/graphql`, {
+      method: "POST",
+      headers: { ...authHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify({
+        query: `query($owner: String!, $repo: String!) {
+          repository(owner: $owner, name: $repo) {
+            pullRequests(states: OPEN) { totalCount }
+            issues(states: OPEN) { totalCount }
+          }
+        }`,
+        variables: { owner, repo },
+      }),
+    });
+
+    const repository = (await response.json())?.data?.repository;
+    if (!repository) return null;
+    return {
+      pullRequests: repository.pullRequests.totalCount,
+      issues: repository.issues.totalCount,
+    };
+  } catch (error) {
+    console.error(`Error counting open items in ${owner}/${repo}:`, error);
+    return null;
+  }
+}
+
 async function getRepositorySummary(
   owner: string,
   repo: string
@@ -897,9 +876,6 @@ async function getRepositorySummary(
   }
 }
 
-/**
- * Gets the most recent commits on a repository's default branch
- */
 async function getRecentCommits(
   owner: string,
   repo: string,
@@ -931,12 +907,7 @@ async function getRecentCommits(
   }
 }
 
-/**
- * Gets recently updated issues and pull requests, open and closed.
- *
- * The issues endpoint returns both, distinguished by the pull_request field,
- * so one request covers both lists.
- */
+/** The issues endpoint returns pull requests too */
 async function getRecentIssuesAndPullRequests(
   owner: string,
   repo: string,
@@ -983,17 +954,15 @@ async function getRecentIssuesAndPullRequests(
   }
 }
 
-/**
- * Gathers everything the project dashboard needs in one round trip
- */
 export async function getProjectOverview(
   owner: string,
   repo: string
 ): Promise<ProjectOverview> {
-  const [repository, commits, activity] = await Promise.all([
+  const [repository, commits, activity, openCounts] = await Promise.all([
     getRepositorySummary(owner, repo),
     getRecentCommits(owner, repo),
     getRecentIssuesAndPullRequests(owner, repo),
+    getOpenCounts(owner, repo),
   ]);
 
   return {
@@ -1001,5 +970,6 @@ export async function getProjectOverview(
     commits,
     pullRequests: activity.pullRequests,
     issues: activity.issues,
+    openCounts,
   };
 }

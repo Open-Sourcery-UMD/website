@@ -8,12 +8,7 @@ function getBearerToken(request: Request): string | null {
   return match ? match[1] : null;
 }
 
-/**
- * Verifies the caller's Firebase ID token and returns their uid.
- *
- * Revocation is checked too, so a disabled or deleted account can't keep
- * acting with a token it was issued earlier.
- */
+/** Checks revocation, so a deleted account can't keep using an old token */
 export async function requireUser(request: Request): Promise<string> {
   const token = getBearerToken(request);
   if (!token) {
@@ -32,11 +27,7 @@ export async function requireUser(request: Request): Promise<string> {
   }
 }
 
-/**
- * Like requireUser, but also insists the caller entered their password within
- * the last few minutes - for irreversible actions, so a session token alone
- * (say, from a device left signed in) isn't enough.
- */
+/** For irreversible actions: the password was entered minutes ago */
 export async function requireRecentSignIn(
   request: Request,
   maxAgeSeconds = 300
@@ -61,10 +52,6 @@ export async function requireRecentSignIn(
   return decoded.uid;
 }
 
-/**
- * Like requireUser, but returns null instead of throwing, for endpoints that
- * are public yet grant signed-in callers a little more (e.g. skipping a cache).
- */
 export async function getOptionalUser(request: Request): Promise<string | null> {
   const token = getBearerToken(request);
   if (!token) return null;

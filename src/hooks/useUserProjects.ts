@@ -15,30 +15,16 @@ interface UseUserProjectsResult {
   projects: Project[];
   /** Projects where the user's repository invitation hasn't been accepted */
   pendingProjectIds: Set<string>;
-  /**
-   * The user's proposals still awaiting review. Not a membership, but a
-   * commitment: while one is pending they can't join another project.
-   */
+  /** Projects nobody else is on, or invited to */
+  soloProjectIds: Set<string>;
   pendingProposals: Project[];
   loading: boolean;
-  /**
-   * Something couldn't be checked, so `projects` or `pendingProposals` may be
-   * missing an entry. Anything that would let the user join a project should
-   * treat this as "unknown", not "free to join".
-   */
+  /** Something couldn't be checked: treat as "unknown", not "free to join" */
   incomplete: boolean;
   /** Re-reads everything; pass `fresh` right after joining or leaving */
   refresh: (options?: { fresh?: boolean }) => Promise<void>;
 }
 
-/**
- * Resolves which projects the signed-in user is on, and any proposal of
- * theirs that's awaiting review.
- *
- * Membership is never stored on the user - it's whichever project
- * repositories their GitHub username has access to (or a pending invitation
- * for) - so it's looked up from GitHub each time.
- */
 export function useUserProjects(): UseUserProjectsResult {
   const { firebaseUser, firestoreUser, loading: authLoading } = useAuth();
   const uid = firebaseUser?.uid || '';
@@ -46,6 +32,7 @@ export function useUserProjects(): UseUserProjectsResult {
 
   const [projects, setProjects] = useState<Project[]>([]);
   const [pendingProjectIds, setPendingProjectIds] = useState<Set<string>>(new Set());
+  const [soloProjectIds, setSoloProjectIds] = useState<Set<string>>(new Set());
   const [pendingProposals, setPendingProposals] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [incomplete, setIncomplete] = useState(false);
@@ -71,7 +58,7 @@ export function useUserProjects(): UseUserProjectsResult {
       if (membershipResult.status === 'fulfilled' && membershipResult.value) {
         const snapshot = membershipResult.value;
         const userProjects = getProjectsForUser(snapshot, gitHubUsername);
-        const login = gitHubUsername.toLowerCase();
+        const login = gitHubUsername.trim().toLowerCase();
 
         const pending = new Set(
           userProjects
@@ -91,8 +78,20 @@ export function useUserProjects(): UseUserProjectsResult {
             .map((project) => project.id)
         );
 
+        const solo = new Set(
+          userProjects
+            .filter((project) => {
+              const { collaborators, pendingInvitees } = getRepositoryMembers(snapshot, project);
+              return [...collaborators, ...pendingInvitees].every(
+                (member) => member.toLowerCase() === login
+              );
+            })
+            .map((project) => project.id)
+        );
+
         setProjects(userProjects);
         setPendingProjectIds(pending);
+        setSoloProjectIds(solo);
         isIncomplete ||= snapshot.failedRepos.length > 0;
       } else {
         if (membershipResult.status === 'rejected') {
@@ -101,6 +100,7 @@ export function useUserProjects(): UseUserProjectsResult {
         }
         setProjects([]);
         setPendingProjectIds(new Set());
+        setSoloProjectIds(new Set());
       }
 
       if (proposalsResult.status === 'fulfilled') {
@@ -125,6 +125,7 @@ export function useUserProjects(): UseUserProjectsResult {
   return {
     projects,
     pendingProjectIds,
+    soloProjectIds,
     pendingProposals,
     loading: authLoading || loading,
     incomplete,

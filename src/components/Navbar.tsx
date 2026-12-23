@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { MouseEvent, useEffect, useState } from 'react';
 import { NavbarMobileMenu } from './NavbarMobileMenu';
+import NavDropdown from './NavDropdown';
 import NavbarIcon from './NavbarIcon';
 
 export const navigationItems = [
@@ -31,7 +32,6 @@ export const navigationItems = [
 function Navbar() {
   const pathname = usePathname();
   const [isMobile, setIsMobile] = useState(false);
-  const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [isScrolled, setIsScrolled] = useState(false);
 
   // The bar floats free over the hero and only takes on a surface once the
@@ -56,10 +56,6 @@ function Navbar() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  /**
-   * On the home page the crest glides back to the top instead of re-navigating
-   * to a route we're already on, which would jump there instantly.
-   */
   const handleCrestClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (pathname !== '/') return;
 
@@ -100,45 +96,22 @@ function Navbar() {
           <NavbarMobileMenu />
         ) : (
           <ul className="flex items-center gap-10 text-[0.95rem] tracking-wide">
-            {navigationItems.map((item, index) => (
-              <div
-                key={index}
-                className="relative group"
-                onMouseEnter={() => item.subItems && setActiveDropdown(item.name)}
-                onMouseLeave={() => setActiveDropdown(null)}
-              >
-                <Link
-                  href={item.link ? item.link : ''}
-                  // No vertical nudge here: .nav-link is position:relative, so
-                  // an offset shifted the labels off the row's centre line and
-                  // left the account icon looking misaligned
-                  className={`nav-link px-2 ${item.link ? '' : 'pointer-events-none'}`}
-                  target={!item.link?.startsWith('/') ? '_blank' : undefined}
-                >
-                  {item.name}
-                </Link>
-                {item.subItems && activeDropdown === item.name && (
-                  // The padding is the hover bridge: with a plain margin the
-                  // pointer crosses dead space on the way down and the menu
-                  // closes before it can be clicked
-                  <div className="absolute right-0 top-full z-50 w-48 pt-3">
-                    <div className="surface rounded-xl py-2 animate-rise">
-                      {item.subItems.map((subItem, subIndex) => (
-                        <li key={subIndex}>
-                          <Link
-                            href={subItem.link}
-                            className="block px-4 py-2 text-sm text-graphite-soft hover:text-graphite hover:bg-azure/5 transition-colors"
-                          >
-                            {subItem.name}
-                          </Link>
-                        </li>
-                      ))}
-                    </div>
-                  </div>
+            {navigationItems.map((item) => (
+              <li key={item.name}>
+                {item.subItems ? (
+                  <NavDropdown label={item.name} items={item.subItems} className="nav-link px-2">
+                    {item.name}
+                  </NavDropdown>
+                ) : (
+                  <Link href={item.link} className="nav-link px-2">
+                    {item.name}
+                  </Link>
                 )}
-              </div>
+              </li>
             ))}
-            <NavbarIcon />
+            <li className="flex">
+              <NavbarIcon />
+            </li>
           </ul>
         )}
       </nav>

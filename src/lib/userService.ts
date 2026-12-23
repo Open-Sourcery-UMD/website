@@ -1,41 +1,26 @@
 "use client";
 
 import { auth, db } from "@firebaseConfig";
-import { doc, setDoc, getDoc, updateDoc } from "firebase/firestore";
+import { doc, getDoc, serverTimestamp, updateDoc } from "firebase/firestore";
 import {
   EmailAuthProvider,
   reauthenticateWithCredential,
   sendEmailVerification,
-  signOut,
+  signInWithEmailAndPassword,
   User as FirebaseUser,
 } from "firebase/auth";
 import { User } from "@/types/users";
 import { authorizedFetch, postAuthorized } from "./apiClient";
+import type { ProfileFields } from "./server/account";
 import type { DiscordInviteStatus } from "./server/discordSync";
 
-/**
- * Creates a new user profile in Firestore
- * @param uid User UID from Firebase Auth
- * @param userData Profile data. Passwords are never stored - Firebase Auth owns them.
- */
-export async function createUserProfile(
-  uid: string,
-  userData: User
-): Promise<void> {
-  try {
-    const userRef = doc(db, "users", uid);
-    await setDoc(userRef, userData);
-  } catch (error) {
-    console.error("Error creating user profile:", error);
-    throw new Error("Failed to create user profile");
-  }
+export type { ProfileFields };
+
+export async function saveProfile(profile: ProfileFields): Promise<ProfileFields> {
+  return postAuthorized<ProfileFields>("/api/account", { action: "saveProfile", profile });
 }
 
-/**
- * Retrieves a user profile from Firestore
- * @param uid User UID
- * @returns User object or null if not found
- */
+/** The user's own profile, or null if they don't have one yet */
 export async function getUserProfile(uid: string): Promise<User | null> {
   try {
     const userRef = doc(db, "users", uid);
@@ -56,76 +41,35 @@ export async function getUserProfile(uid: string): Promise<User | null> {
   }
 }
 
-/**
- * Updates a user profile in Firestore
- * @param uid User UID
- * @param updatedData Partial user data to update
- */
-export async function updateUserProfile(
-  uid: string,
-  updatedData: Partial<User>
-): Promise<void> {
-  try {
-    const userRef = doc(db, "users", uid);
-    await updateDoc(userRef, updatedData);
-  } catch (error) {
-    console.error("Error updating user profile:", error);
-    throw new Error("Failed to update user profile");
-  }
-}
+const RESEND_INTERVAL_SECONDS = 60;
 
-/**
- * Resends verification email to user with rate limiting (1 per 60 seconds)
- * @param firebaseUser Firebase user to send verification email to
- * @throws Error if rate limited or if verification email fails
- */
-export async function resendVerificationEmail(firebaseUser: FirebaseUser): Promise<void> {
+export async function sendVerificationEmail(firebaseUser: FirebaseUser): Promise<void> {
+  const profile = await getUserProfile(firebaseUser.uid);
+  const lastSent = profile?.lastVerificationEmailSent?.toMillis() ?? 0;
+  const secondsLeft = Math.ceil(RESEND_INTERVAL_SECONDS - (Date.now() - lastSent) / 1000);
+  if (secondsLeft > 0) {
+    throw new Error(
+      `Please wait ${secondsLeft} second${secondsLeft === 1 ? "" : "s"} before requesting another verification email.`
+    );
+  }
+
   try {
-    // Check rate limiting - get last send time from Firestore
-    const userRef = doc(db, "users", firebaseUser.uid);
-    const userDoc = await getDoc(userRef);
-    
-    if (userDoc.exists()) {
-      const userData = userDoc.data() as User;
-      const lastSent = userData.lastVerificationEmailSent;
-      
-      if (lastSent) {
-        const lastSentTime = new Date(lastSent).getTime();
-        const currentTime = new Date().getTime();
-        const secondsElapsed = (currentTime - lastSentTime) / 1000;
-        
-        if (secondsElapsed < 60) {
-          const secondsRemaining = Math.ceil(60 - secondsElapsed);
-          throw new Error(`Please wait ${secondsRemaining} seconds before requesting another verification email`);
-        }
-      }
-    }
-    
-    // Send verification email
     await sendEmailVerification(firebaseUser);
-    
-    // Update last verification email sent timestamp
-    await updateDoc(userRef, {
-      lastVerificationEmailSent: new Date(),
-    });
   } catch (error) {
-    if (error instanceof Error && error.message.includes("Please wait")) {
-      throw error;
-    }
-    console.error("Error resending verification email:", error);
-    throw new Error("Failed to resend verification email. Please try again later.");
+    console.error("Error sending verification email:", error);
+    throw new Error("Failed to send the verification email. Please try again later.");
+  }
+
+  // Only paces the button, so the email having gone out is what counts
+  if (profile) {
+    await updateDoc(doc(db, "users", firebaseUser.uid), {
+      lastVerificationEmailSent: serverTimestamp(),
+    }).catch((error) => console.error("Couldn't note when the email was sent:", error));
   }
 }
 
-/**
- * Permanently deletes the signed-in user's account, after confirming their
- * password.
- *
- * The password is checked with Firebase here; the server then accepts the
- * request only because that check happened moments ago. It revokes their
- * project access, then deletes the profile and the sign-in.
- */
-export async function deleteAccount(firebaseUser: FirebaseUser, password: string): Promise<void> {
+/** The fresh token is what proves it to the server */
+async function confirmPassword(firebaseUser: FirebaseUser, password: string): Promise<void> {
   if (!firebaseUser.email) {
     throw new Error("Your account has no email address to confirm with.");
   }
@@ -147,18 +91,32 @@ export async function deleteAccount(firebaseUser: FirebaseUser, password: string
     throw new Error("We couldn't confirm your password. Please try again.");
   }
 
-  // A token issued after the confirmation, so the server sees it as recent
   await firebaseUser.getIdToken(true);
-  await postAuthorized("/api/account", { action: "delete" });
-
-  // The account is gone on the server; drop the local session too
-  await signOut(auth);
 }
 
-/**
- * Whether the signed-in user is in the Discord server. If they aren't, the
- * server emails them the invite link, and the link comes back to show too.
- */
+export async function changeUnverifiedEmail(
+  firebaseUser: FirebaseUser,
+  newEmail: string,
+  password: string
+): Promise<void> {
+  await confirmPassword(firebaseUser, password);
+  const { email } = await postAuthorized<{ email: string }>("/api/account", {
+    action: "changeEmail",
+    email: newEmail,
+  });
+
+  // Changing the address ends every session, this one included
+  const { user } = await signInWithEmailAndPassword(auth, email, password);
+  // Past the once-a-minute limit: that one is for repeats to the same address
+  await sendEmailVerification(user);
+}
+
+/** The caller signs out afterwards */
+export async function deleteAccount(firebaseUser: FirebaseUser, password: string): Promise<void> {
+  await confirmPassword(firebaseUser, password);
+  await postAuthorized("/api/account", { action: "delete" });
+}
+
 export async function checkDiscordMembership(): Promise<DiscordInviteStatus> {
   const response = await authorizedFetch("/api/discord", {
     method: "POST",

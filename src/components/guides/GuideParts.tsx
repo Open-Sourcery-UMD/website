@@ -12,10 +12,6 @@ export interface GuideSectionLink {
   title: string;
 }
 
-/**
- * The frame every guide shares: title, intro, an "on this page" list, the
- * sections, and a pointer to the other guide.
- */
 export function GuidePage({
   title,
   intro,
@@ -204,11 +200,6 @@ export function BoardColumns() {
 }
 
 
-/**
- * A link to a guide, styled as something to read rather than a call to
- * action: a glossy role badge, what's inside, and a "read" footer. The whole
- * card is the link.
- */
 export function GuideCard({
   href,
   audience,

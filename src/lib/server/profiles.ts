@@ -1,11 +1,4 @@
-/**
- * Server-side reads of other people's profiles.
- *
- * Profiles are owner-only in Firestore, so views that show someone else -
- * a project's lead, a team roster - are served from here instead. The Admin
- * SDK bypasses the rules, which makes these functions the gate: each returns
- * only the fields its view displays, and only to callers entitled to see them.
- */
+/** The Admin SDK bypasses the rules, so these functions decide who sees what */
 import { DocumentData } from "firebase-admin/firestore";
 import { adminDb } from "./firebaseAdmin";
 import { HttpError } from "./httpErrors";
@@ -48,10 +41,6 @@ function normalizeLogin(login: string): string {
   return login.trim().toLowerCase();
 }
 
-/**
- * The lead developer of every project, keyed by project id. Public: shown on
- * every project card, signed in or not.
- */
 export async function getProjectLeads(): Promise<Record<string, LeadProfile>> {
   const projects = await adminDb().collection("projects").get();
 
@@ -89,13 +78,7 @@ export async function getProjectLeads(): Promise<Record<string, LeadProfile>> {
   return leads;
 }
 
-/**
- * One project's roster: lead first, then active members, then anyone whose
- * invitation is still pending.
- *
- * Membership comes from repository access. Only the project's own members
- * (or its lead) may see the roster, since it includes teammates' contacts.
- */
+/** Members only: it includes teammates' contact details */
 export async function getProjectTeam(
   callerUid: string,
   projectId: unknown

@@ -1,8 +1,5 @@
 import { Project, TECHNOLOGIES } from '@data';
 
-/**
- * Brand colours for the technologies a project can list.
- */
 const TECHNOLOGY_COLORS: Record<string, string> = {
   // Core Languages & Platforms
   JavaScript: '#f1e05a',
@@ -92,10 +89,7 @@ function relativeLuminance(hex: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-/**
- * How high up the TECHNOLOGIES sections a technology sits. Lower wins, so a
- * project's language beats its tooling. Anything unrecognised sorts last.
- */
+/** Lower wins, so a project's language beats its tooling */
 const SECTION_RANK = new Map(
   TECHNOLOGIES.flatMap((group, index) =>
     group.technologies.map((technology) => [technology, index] as const)
@@ -106,14 +100,6 @@ function getSectionRank(technology: string): number {
   return SECTION_RANK.get(technology) ?? TECHNOLOGIES.length;
 }
 
-/**
- * The technology a project is themed after.
- *
- * Sections come first, so a project requiring Git/GitHub but written in
- * JavaScript is themed after JavaScript. Within the winning section a
- * required technology beats a merely used one, and ties go to whichever the
- * project listed first.
- */
 function getPrimaryTechnology(project: Project): string | null {
   const required = project.technologiesRequired ?? [];
   const used = project.technologiesUsed ?? [];
@@ -137,19 +123,11 @@ function getPrimaryTechnology(project: Project): string | null {
   return candidates[0].technology;
 }
 
-/**
- * The brand colour for a technology, for accents where legibility as text
- * doesn't matter (borders, strips, background washes)
- */
 function getTechnologyColor(technology: string | null): string {
   if (!technology) return DEFAULT_TECHNOLOGY_COLOR;
   return TECHNOLOGY_COLORS[technology] ?? DEFAULT_TECHNOLOGY_COLOR;
 }
 
-/**
- * The same colour, darkened if needed until it reads clearly as text on a
- * pale background. Keeps the hue, so it still looks like the brand.
- */
 function getReadableColor(color: string): string {
   let [r, g, b] = hexToRgb(color);
   let hex = rgbToHex(r, g, b);
@@ -165,9 +143,6 @@ function getReadableColor(color: string): string {
   return hex;
 }
 
-/**
- * Everything a card needs to theme itself after its main technology
- */
 export function getProjectTheme(project: Project): {
   technology: string | null;
   accent: string;

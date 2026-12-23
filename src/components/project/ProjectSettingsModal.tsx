@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { FaChevronDown, FaChevronUp } from 'react-icons/fa';
 import { useBodyScrollLock } from '@hooks/useBodyScrollLock';
+import { useEscapeKey } from '@hooks/useEscapeKey';
 import { MAX_TEAM_SIZE, Project, TECHNOLOGIES, YEAR_LABELS } from '@data';
 import {
   ProjectTeamMember,
@@ -42,6 +43,11 @@ const Pill = ({
   </button>
 );
 
+// Outside the component so it runs when the error appears, not on every render
+function showError(element: HTMLDivElement | null) {
+  element?.scrollIntoView({ block: 'center' });
+}
+
 const ProjectSettingsModal = ({
   project,
   members,
@@ -60,12 +66,7 @@ const ProjectSettingsModal = ({
     project.yearRange?.[1] ?? YEAR_LABELS.length - 1
   );
 
-  // Spots can come down to the size of the team and up to what the proposal
-  // asked for. The server checks the same bounds against a fresh roster.
-  //
-  // The roster is the live one; currentTeamSize is whatever was last written
-  // to Firestore and can lag behind it, so it's only the fallback for a
-  // roster that failed to load.
+  // currentTeamSize can be stale, so it's only the fallback
   const teamFloor = Math.max(members.length || project.currentTeamSize, 1);
   const teamCeiling = Math.max(MAX_TEAM_SIZE, teamFloor);
   // Stepped rather than typed, so it can never be read mid-edit or land
@@ -85,6 +86,7 @@ const ProjectSettingsModal = ({
   const [saving, setSaving] = useState(false);
   const [transferring, setTransferring] = useState(false);
   const [error, setError] = useState('');
+  useEscapeKey(!saving && !transferring, onClose);
 
   // Leadership can only go to an active member with an Open Sourcery account
   const otherMembers = members.filter(
@@ -164,6 +166,9 @@ const ProjectSettingsModal = ({
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-project-title"
         // dvh, so the browser's own bars don't push the dialog off screen;
         // overscroll-contain keeps a flick at either end from reaching the page
         className="w-full max-w-2xl max-h-[85dvh] overflow-y-auto overscroll-contain surface border rounded-xl p-6"
@@ -171,7 +176,7 @@ const ProjectSettingsModal = ({
       >
         <div className="flex items-start justify-between mb-6">
           <div>
-            <h3 className="text-xl font-semibold text-graphite">Edit Project</h3>
+            <h3 id="edit-project-title" className="text-xl font-semibold text-graphite">Edit Project</h3>
             <p className="text-sm text-graphite-soft">{project.projectName}</p>
           </div>
           <button
@@ -182,12 +187,6 @@ const ProjectSettingsModal = ({
             &times;
           </button>
         </div>
-
-        {error && (
-          <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/40 text-red-300 text-sm">
-            {error}
-          </div>
-        )}
 
         {/* Technologies used */}
         <div className="mb-6">
@@ -343,6 +342,18 @@ const ProjectSettingsModal = ({
             </div>
           )}
         </div>
+
+        {/* Beside the buttons that cause it: the top of the dialog is usually
+            scrolled away by the time either is pressed */}
+        {error && (
+          <div
+            ref={showError}
+            role="alert"
+            className="mb-4 p-3 rounded-lg bg-red-50 border border-red-300 text-red-700 text-sm"
+          >
+            {error}
+          </div>
+        )}
 
         <div className="flex justify-end gap-3">
           <button

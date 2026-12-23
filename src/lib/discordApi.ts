@@ -1,14 +1,5 @@
-/**
- * Server-side Discord API access for the Open Sourcery UMD server.
- *
- * Runs as a bot (DISCORD_BOT_TOKEN) and must only be used from the server or
- * scripts. The bot needs, in the server: Manage Roles and Manage Channels,
- * a role placed above "Lead Developers" and "Developers", and the Server
- * Members privileged intent enabled in the Developer Portal (without it the
- * member list and member search are refused).
- *
- * Imports here are relative on purpose: scripts run it through tsx.
- */
+// The bot needs Manage Roles, Manage Channels, the Server Members intent, and a
+// role above "Lead Developers" and "Developers". Imports are relative for tsx.
 
 const API = "https://discord.com/api/v10";
 const TOKEN = process.env.DISCORD_BOT_TOKEN;
@@ -26,11 +17,7 @@ const DIRECTORS_ROLE_NAME = "Directors of Project Management";
 const DEVELOPMENT_CATEGORY_NAME = "⚙️ Development";
 const PROJECT_UPDATES_CHANNEL_NAME = "project-updates";
 
-/**
- * Channel and category names here carry decorative emoji that get added and
- * swapped without anyone thinking of this code, so they're matched on their
- * letters and digits alone: "⚙️ Development" and "Development" both match.
- */
+/** Ignores the decorative emoji in channel names */
 function sameChannelName(a: string, b: string): boolean {
   const core = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "");
   return core(a) === core(b);
@@ -79,10 +66,6 @@ export function isDiscordConfigured(): boolean {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/**
- * One API call. Rate limits are waited out and retried rather than treated as
- * failures, since a daily sync touches many members in a row.
- */
 async function discord<T>(path: string, init: RequestInit = {}, attempt = 0): Promise<T> {
   if (!TOKEN) throw new DiscordError(0, "DISCORD_BOT_TOKEN is not set");
 
@@ -109,10 +92,7 @@ async function discord<T>(path: string, init: RequestInit = {}, attempt = 0): Pr
   return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
 }
 
-/**
- * Discord usernames are unique and lowercase, but profiles hold whatever was
- * typed: "@Name", "name#0" or an old "name#1234" tag all mean "name"
- */
+/** Profiles hold whatever was typed: "@Name", "name#0", "name#1234" */
 export function normalizeDiscordUsername(value: string | undefined | null): string {
   return (value || "")
     .trim()
@@ -160,10 +140,6 @@ export interface DiscordSetup {
   channels: DiscordChannel[];
 }
 
-/**
- * Finds the roles, the development category and #project-updates by name. Fails
- * loudly if a required one is missing, since everything else depends on them.
- */
 export async function getDiscordSetup(): Promise<DiscordSetup> {
   const [roles, channels, bot] = await Promise.all([
     discord<{ id: string; name: string }[]>(`/guilds/${DISCORD_GUILD_ID}/roles`),
@@ -245,16 +221,7 @@ export async function getChannel(channelId: string): Promise<DiscordChannel | nu
   }
 }
 
-/**
- * A private channel under the development category: hidden from @everyone, with
- * the bot and the Directors of Project Management kept able to see it. Server
- * admins see every channel regardless.
- *
- * The bot's own overwrite only allows viewing: managing the channel and its
- * members comes from its role's server-wide Manage Channels and Manage Roles.
- * Asking for Manage Permissions here would be refused - Discord only lets a
- * bot grant that with Administrator.
- */
+/** Don't ask for Manage Permissions: Discord refuses it without Administrator */
 export function createPrivateProjectChannel(name: string, setup: DiscordSetup): Promise<DiscordChannel> {
   return discord<DiscordChannel>(`/guilds/${DISCORD_GUILD_ID}/channels`, {
     method: "POST",

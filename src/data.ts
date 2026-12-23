@@ -1,7 +1,4 @@
-/**
- * The club's time zone. Semesters and daily caps turn over at midnight here,
- * not wherever the server happens to be running.
- */
+/** Semesters and daily caps turn over at midnight here */
 export const CLUB_TIME_ZONE = 'America/New_York';
 
 /** A moment's calendar date in the club's time zone. en-CA formats YYYY-MM-DD. */
@@ -54,12 +51,12 @@ function clubMidnight(year: number, month: number, day: number): Date {
   return new Date(utcMidnight - clubOffset(firstPass));
 }
 
-/**
- * Start of the semester currently in progress, so gem counts reset each term.
- * Fall starts August 15 and spring January 15, both at midnight in the club's
- * own time zone; before January 15 we're still in the term that began the
- * previous August.
- */
+/** `new Date("YYYY-MM-DD")` is midnight UTC, the evening before in Maryland */
+export function clubDate(date: string): Date {
+  const [year, month, day] = date.split('-').map(Number);
+  return clubMidnight(year, month - 1, day);
+}
+
 export function getSemesterStart(now: Date = new Date()): Date {
   const { year } = clubDateParts(now);
 
@@ -78,10 +75,6 @@ function springSemesterStart(year: number): Date {
   return clubMidnight(year, 0, 15); // January 15
 }
 
-/**
- * The semester in progress as a label, e.g. "Fall 2026". Early January still
- * belongs to the previous fall, so it's named after the year that began in.
- */
 export function getCurrentSemester(now: Date = new Date()): string {
   const { year, month } = clubDateParts(getSemesterStart(now));
   return `${month === 7 ? 'Fall' : 'Spring'} ${year}`;
@@ -98,20 +91,11 @@ export const YEAR_LABELS = [
 
 const GRAD_STUDENT_STANDING = YEAR_LABELS.length - 1;
 
-/**
- * Stored in a user's graduationYear when they're a graduate student rather
- * than an undergrad with a year left to go.
- */
-const GRADUATE_STUDENT = 'Graduate Student';
+export const GRADUATE_STUDENT = 'Graduate Student';
 
 // Graduation years offered: this year through this year + 5
 const GRADUATION_YEAR_SPAN = 5;
 
-/**
- * The graduation years a user can pick, newest cohort last, followed by the
- * graduate-student option. Generated from the current year, so the list
- * doesn't have to be edited each year.
- */
 export function getGraduationYearOptions(now: Date = new Date()): string[] {
   const startYear = now.getFullYear();
   const years: string[] = [];
@@ -127,23 +111,13 @@ function isGraduateStudent(graduationYear: string | null): boolean {
   return graduationYear === GRADUATE_STUDENT;
 }
 
-/**
- * The academic year a date falls in, named for the spring it ends in. It
- * rolls over when the fall semester starts, so from that day the class of
- * 2030 counts as freshmen.
- */
+/** Named for the spring it ends in; rolls over when fall starts */
 function getAcademicYear(now: Date = new Date()): number {
   const { year } = clubDateParts(now);
   return now >= fallSemesterStart(year) ? year + 1 : year;
 }
 
-/**
- * A user's class standing as an index into YEAR_LABELS (0 = Freshman through
- * 4 = Grad Student), or null if their profile doesn't say.
- *
- * Graduate students are stored as GRADUATE_STUDENT rather than a year, so
- * they're recognised directly instead of being inferred from a date.
- */
+/** Index into YEAR_LABELS, or null if the profile doesn't say */
 export function getClassStanding(
   graduationYear: string | null,
   now: Date = new Date()
@@ -156,15 +130,9 @@ export function getClassStanding(
 
   const standing = getAcademicYear(now) + 3 - year;
 
-  // Graduating even later than this year's freshmen still counts as a
-  // freshman, and a graduation year that has already passed counts as a
-  // graduate student
   return Math.min(Math.max(standing, 0), GRAD_STUDENT_STANDING);
 }
 
-/**
- * Describes a project's year range, e.g. "Juniors and Up"
- */
 export function formatYearRange(min: number, max: number): string {
   if (min === max) {
     return YEAR_LABELS[min] === 'Freshman'
@@ -178,16 +146,7 @@ export function formatYearRange(min: number, max: number): string {
   return `${YEAR_LABELS[min]} – ${YEAR_LABELS[max]}`;
 }
 
-/**
- * Gems awarded for each kind of activity. The server's formula and the gems
- * page's explainer both read from here, so the two can't drift apart.
- */
-/**
- * The home page easter egg: one gem a shield, at most five a day, and at most
- * a hundred a semester. Five a day over a whole term would otherwise be worth
- * more than anyone's project work, which would make clicking the crest the
- * winning strategy rather than a bit of fun.
- */
+/** Capped per semester so clicking never outweighs project work */
 export const SHIELD_GEM_VALUE = 1;
 export const SHIELD_GEMS_PER_DAY = 5;
 export const SHIELD_GEMS_PER_SEMESTER = 100;
@@ -210,11 +169,22 @@ export const GEM_VALUES = {
 /** Where the site lives, for links in emails and anywhere off-site */
 export const SITE_URL = 'https://opensourcery.umd.edu';
 
-/**
- * The club's Discord invite. The server can override its own copy through an
- * env var; this is the one the browser links to.
- */
 export const DISCORD_INVITE_URL = 'https://discord.com/invite/BWvbpgskZT';
+
+/** The board's inbox, for anything the site can't settle by itself */
+export const CLUB_EMAIL = 'umdopensourcery@gmail.com';
+
+/** Usernames go into GitHub API paths, where a slash or dot would change the request */
+export function isGitHubUsername(username: string): boolean {
+  return /^[a-z0-9][a-z0-9_-]{0,38}$/i.test(username);
+}
+
+/** Proposed repository names: lowercase words joined by single hyphens */
+export const PROJECT_NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const PROJECT_NAME_MAX = 100;
+export const PROJECT_DESCRIPTION_MIN = 10;
+export const PROJECT_DESCRIPTION_MAX = 350;
+export const MAX_TOPICS = 20;
 
 /** Events whose name marks them as one of the club's own working meetings */
 const SPECIAL_EVENT_NAMES = ['hack session', 'gbm', 'general body meeting'];
@@ -227,25 +197,13 @@ export function eventGemValue(summary: string): number {
     : GEM_VALUES.otherEvent;
 }
 
-/**
- * Merged pull requests into public repositories outside Open Sourcery are
- * worth less as they pile up. The first few are the ones the club most wants
- * to encourage, while a working maintainer's fiftieth of the semester
- * shouldn't outweigh everyone else's term of project work.
- *
- * Each tier covers `count` pull requests at `gems` apiece, in the order they
- * were merged. The last tier runs to the end of the semester.
- */
+/** Tiers apply in the order PRs merged; the last runs to the end of the semester */
 export const PUBLIC_REPO_PR_TIERS = [
   { count: 5, gems: 15 },
   { count: 10, gems: 7 },
   { count: Infinity, gems: 3 },
 ] as const;
 
-/**
- * What a merged outside pull request is worth, given how many came before it
- * this semester (0 for the first).
- */
 export function publicRepoPRValue(precedingCount: number): number {
   let remaining = precedingCount;
   for (const tier of PUBLIC_REPO_PR_TIERS) {
@@ -255,14 +213,10 @@ export function publicRepoPRValue(precedingCount: number): number {
   return PUBLIC_REPO_PR_TIERS[PUBLIC_REPO_PR_TIERS.length - 1].gems;
 }
 
-/**
- * Why a lead can't leave their own project. Shared by the server, which
- * enforces it, and the Leave buttons, which catch it before asking to confirm.
- */
 export function leadCannotLeaveMessage(projectName: string): string {
   return (
     `You're the Lead Developer of "${projectName}", so you can't leave it yet. ` +
-    `Transfer leadership to another member first.`
+    `Transfer leadership to another member first, or email ${CLUB_EMAIL} if nobody can take over.`
   );
 }
 
@@ -270,8 +224,30 @@ export function leadCannotLeaveMessage(projectName: string): string {
 export function leadCannotDeleteMessage(projectName: string): string {
   return (
     `You're the Lead Developer of "${projectName}", so you can't delete your account yet. ` +
-    `Transfer leadership to another member first.`
+    `Transfer leadership to another member first, or email ${CLUB_EMAIL} if nobody can take over.`
   );
+}
+
+/** A lead on their own can leave, which archives the project */
+export function leavingProject(
+  project: Pick<Project, 'projectName' | 'status'>,
+  role: { isLead: boolean; isAlone: boolean }
+): { allowed: boolean; archives: boolean; message: string } {
+  const { projectName } = project;
+  const leadsRunning = role.isLead && project.status !== 'ARCHIVED';
+
+  if (leadsRunning && !role.isAlone) {
+    return { allowed: false, archives: false, message: leadCannotLeaveMessage(projectName) };
+  }
+
+  return {
+    allowed: true,
+    archives: leadsRunning,
+    message:
+      `Are you sure you want to leave "${projectName}"? ` +
+      (leadsRunning ? `You're the only one on it, so it will be archived. ` : '') +
+      `This removes your access to its GitHub repository.`,
+  };
 }
 
 interface TechnologyGroup {
@@ -286,19 +262,12 @@ interface TopicGroup {
 
 type projectStatus = 'PROPOSED' | 'IN_PROGRESS' | 'ARCHIVED';
 
-/**
- * The largest team any project can ask for, on the proposal form and in a
- * lead's settings alike.
- */
 export const MAX_TEAM_SIZE = 12;
 
 export interface Project {
   id: string;
   projectName: string;
-  /**
-   * What to show. Stored as the description from the proposal; reads resolve
-   * it to the repository's own description once there is one.
-   */
+  /** The repository's own description, or the proposal's if it has none */
   description: string;
   /** The repository's description, refreshed daily. Null when it has none. */
   repositoryDescription?: string | null;

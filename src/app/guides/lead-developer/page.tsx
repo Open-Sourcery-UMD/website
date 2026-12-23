@@ -103,7 +103,7 @@ export default function LeadDeveloperGuidePage() {
                 <SiteLink href="/our-projects">our project portal</SiteLink>.
               </>,
               <>
-                After accepting their invites, teammates should run{' '}
+                Once they have access to the repository, teammates should run{' '}
                 <Code>git clone &lt;repo_url&gt;.git</Code> in their terminal to clone the project
                 onto their system.
               </>,

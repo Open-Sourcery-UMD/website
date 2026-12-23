@@ -9,12 +9,7 @@ import { useAuth } from '@context/AuthContext';
 import { catchShieldGem, getShieldsToday } from '@/lib/gemService';
 import { SHIELD_GEMS_PER_DAY, SHIELD_GEMS_PER_SEMESTER } from '@data';
 
-/**
- * Motes falling from the crest.
- *
- * The values are fixed rather than random so the server and client render the
- * same markup, and staggered so the group never pulses in lockstep.
- */
+/** Fixed, not random, so the server and client render the same markup */
 const SPARKLES = [
   { left: '22%', size: 14, delay: '0s', duration: '3.6s', drift: '-18px', fall: '150px' },
   { left: '34%', size: 10, delay: '1.1s', duration: '4.4s', drift: '12px', fall: '180px' },
@@ -58,10 +53,6 @@ const SPARKLE_COLOR: Record<ShieldColor, string> = {
   black: '',
 };
 
-/**
- * The ribbon streaming off the back of a flying shield. It's part of the
- * shield's own box, so it banks and rolls with every swerve.
- */
 const RIBBON: Record<ShieldColor, { length: number; thickness: number; tint: string }> = {
   blue: { length: 2.6, thickness: 0.42, tint: 'rgba(58, 158, 226, 0.7)' },
   green: { length: 3.6, thickness: 0.55, tint: 'rgba(47, 187, 143, 0.78)' },
@@ -69,10 +60,6 @@ const RIBBON: Record<ShieldColor, { length: number; thickness: number; tint: str
 };
 
 // Big enough to see and to hit comfortably while it's moving
-/**
- * How each colour flies: blue darts across, green cruises, black drifts - and
- * the slower it goes, the deeper it swoops.
- */
 const FLIGHT: Record<ShieldColor, { duration: number; depth: number }> = {
   // depth is a share of the window height, so a swoop is as deep as the
   // screen is tall: black sweeps almost top to bottom, blue stays shallow
@@ -91,11 +78,6 @@ const MOTE_GREEN =
   'bg-gradient-to-br from-white to-[#2fbb8f] shadow-[0_0_12px_3px_rgba(47,187,143,0.85)]';
 const MOTE_BLACK = 'bg-graphite shadow-[0_0_12px_3px_rgba(31,32,51,0.45)]';
 
-/*
- * Once the day's gems are caught, the crest's motes take on the colours the
- * shields were arriving in: a quarter black, and the rest split evenly
- * between white and green - so three white, three green, two black.
- */
 const MOTE_COLOURS = [
   MOTE_GREEN,
   MOTE_WHITE,
@@ -112,11 +94,7 @@ const MINI_SIZE = 112;
 const MINI_HIT_PADDING = 22;
 /** The big crest sits out for this long after a black shield is popped */
 const FREEZE_MS = 5000;
-/**
- * The chance a shield comes up green, indexed by how many gems they've caught
- * today - the first is a coin flip, and they thin out from there. Only the
- * three quarters that aren't black draw from this.
- */
+/** Chance of green, indexed by gems caught today */
 const GREEN_ODDS = [1 / 2, 1 / 4, 1 / 8, 1 / 8, 1 / 8];
 
 interface Flight {
@@ -130,14 +108,7 @@ interface Flight {
 
 const SOUNDS = ['/swoosh.mp3', '/pop.mp3', '/gem.mp3', '/explosion.mp3'];
 
-/*
- * Sound through the Web Audio API rather than <audio> elements.
- *
- * An audio element still has to be handed to the browser's media pipeline
- * when it's asked to play, which can arrive late - heard as a swoosh trailing
- * the shield. Decoded once into memory, a clip starts on the same frame as
- * the press, and several can overlap.
- */
+// Web Audio because <audio> elements start late
 let audioContext: AudioContext | null = null;
 const decodedSounds = new Map<string, AudioBuffer>();
 /** Elements kept as a fallback where Web Audio isn't available */
@@ -234,10 +205,6 @@ function flightKeyframes(
     return { frames: [at(0, band, 0), at(1, band, 0)], duration };
   }
 
-  /**
-   * Samples a height-over-time curve into frames, banking the shield along
-   * the curve so it leans into each swoop rather than staying level.
-   */
   const sample = (heightAt: (t: number) => number, steps = 28, scaleAt?: (t: number) => number) => {
     const frames: Keyframe[] = [];
     const span = to - from;
@@ -403,9 +370,7 @@ export default function HeroShield() {
   const miniRef = useRef<HTMLDivElement | null>(null);
   // The shield alone, so a pop fades it without taking the burst with it
   const shieldRef = useRef<HTMLDivElement | null>(null);
-  // The flying shield is portalled to the body: the hero's own rise animation
-  // is a transform, which would otherwise anchor a fixed child to the hero
-  // rather than to the screen
+  // Portalled: the hero's transform would anchor a fixed child to it
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     setMounted(true);
@@ -418,9 +383,7 @@ export default function HeroShield() {
   // Their day's gems are all caught: the crest shows it in its motes
   const allGemsCaught = Boolean(firebaseUser) && earnedToday >= SHIELD_GEMS_PER_DAY;
 
-  // Their count decides the green odds, so it's read once they're signed in.
-  // Keyed on the uid rather than the user object: that object is replaced on
-  // every window focus, which would otherwise re-read on every tab switch.
+  // Keyed on the uid because the user object is replaced on every window focus
   const uid = firebaseUser?.uid;
   useEffect(() => {
     setShieldsKnown(false);
@@ -457,12 +420,7 @@ export default function HeroShield() {
   const launch = () => {
     if (flight || frozen) return;
 
-    /*
-     * With nothing left to win or lose - signed out, their standing not back
-     * from the server yet, the day's five gems already caught, or the
-     * semester's hundred spent - every shield is blue. Otherwise a quarter
-     * are black; of the rest, green gets rarer as the day's gems are caught.
-     */
+    // Every shield is blue when there's nothing to win or lose
     const nothingAtStake =
       !firebaseUser || !shieldsKnown || capReached || earnedToday >= SHIELD_GEMS_PER_DAY;
     const greenChance = GREEN_ODDS[earnedToday] ?? GREEN_ODDS[GREEN_ODDS.length - 1];
@@ -490,9 +448,7 @@ export default function HeroShield() {
     animation.current = flown;
     flown.onfinish = () => setFlight(null);
 
-    // Animations stop advancing in a hidden tab, so a shield launched just
-    // before switching away would hold the crest hostage. This clears it even
-    // if the flight never reports finishing.
+    // Animations stall in a hidden tab, so clear the flight regardless
     const fallback = setTimeout(() => setFlight(null), duration + 2000);
 
     return () => {

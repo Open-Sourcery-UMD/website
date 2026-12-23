@@ -1,13 +1,4 @@
-/**
- * Server-side actions a signed-in member can take.
- *
- * Every rule that matters is enforced here rather than in the browser: the
- * browser checks the same things for a friendly UI, but anyone can call the
- * API directly, and only the server holds the GitHub token that actually
- * grants or revokes repository access. The acting GitHub account always comes
- * from the caller's own profile - never from the request - so nobody can act
- * on someone else's behalf.
- */
+/** The browser's checks are only for show: enforce every rule here */
 import { DocumentData, Timestamp } from "firebase-admin/firestore";
 import { adminAuth, adminDb } from "./firebaseAdmin";
 import { HttpError } from "./httpErrors";
@@ -15,22 +6,36 @@ import {
   getRepositoryMembership,
   inviteUserToOrganization,
   inviteUserToRepository,
+  isRepositoryNameTaken,
   removeUserFromRepository,
   RepositoryMembership,
 } from "@/lib/githubApi";
 import { sendEmail } from "@/lib/emailService";
 import {
+  CLUB_EMAIL,
+  formatYearRange,
+  getClassStanding,
+  isGitHubUsername,
   leadCannotDeleteMessage,
   leadCannotLeaveMessage,
   MAX_TEAM_SIZE,
+  MAX_TOPICS,
+  PROJECT_DESCRIPTION_MAX,
+  PROJECT_DESCRIPTION_MIN,
+  PROJECT_NAME_MAX,
+  PROJECT_NAME_PATTERN,
   SITE_URL,
+  TECHNOLOGIES,
+  TOPICS,
   YEAR_LABELS,
 } from "@/data";
+import { otherAccountsWithLogin } from "./account";
+import { notifyBoardOfProposal } from "./proposalEmail";
 import { addToProjectChannel, grantProjectRoles, removeFromProjectChannel } from "./discordSync";
 import { DISCORD_INVITE_URL } from "@/lib/discordApi";
 
 const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || "Open-Sourcery-UMD";
-const ADMIN_EMAIL = "Open Sourcery <umdopensourcery@gmail.com>";
+const ADMIN_EMAIL = `Open Sourcery <${CLUB_EMAIL}>`;
 
 // Long enough to cover a join end to end; short enough that a lock left by a
 // crashed request only blocks that user briefly
@@ -44,6 +49,7 @@ interface ProjectRecord {
   pointOfContact?: string;
   maxTeamSize: number;
   currentTeamSize: number;
+  yearRange?: [number, number];
 }
 
 function toProjectRecord(id: string, data: DocumentData): ProjectRecord {
@@ -55,6 +61,7 @@ function toProjectRecord(id: string, data: DocumentData): ProjectRecord {
     pointOfContact: data.pointOfContact,
     maxTeamSize: Number(data.maxTeamSize) || 0,
     currentTeamSize: Number(data.currentTeamSize) || 0,
+    yearRange: data.yearRange,
   };
 }
 
@@ -95,17 +102,18 @@ function requireGitHubUsername(profile: DocumentData): string {
   if (!login) {
     throw new HttpError(400, "Add your GitHub username in Settings first");
   }
+  if (!isGitHubUsername(login)) {
+    throw new HttpError(400, "Your GitHub username isn't valid. Correct it in Settings first.");
+  }
   return login;
 }
 
-/**
- * The user's project proposal that's still awaiting review, if any.
- *
- * Proposing a project is a commitment to lead it once the board creates its
- * repository. Until then the proposer has no repository access - so they'd
- * look free to join another team, and end up on two projects the moment
- * their repository appears.
- */
+/** Read from the account: the token's email_verified claim can lag behind */
+async function requireVerifiedEmail(uid: string, toDo: string): Promise<void> {
+  const { emailVerified } = await adminAuth().getUser(uid);
+  if (!emailVerified) throw new HttpError(403, `Verify your email address before ${toDo}.`);
+}
+
 async function findPendingProposal(
   uid: string,
   exceptProjectId?: string
@@ -122,11 +130,7 @@ async function findPendingProposal(
   return pending ?? null;
 }
 
-/**
- * Every project the user is on, read fresh from GitHub. If any repository
- * can't be checked this throws instead of guessing, since "unknown" must
- * never be mistaken for "not a member".
- */
+/** Throws if any repository can't be checked: "unknown" isn't "not a member" */
 async function getMembershipSnapshot(): Promise<{
   projects: ProjectRecord[];
   membershipOf: (project: ProjectRecord) => RepositoryMembership;
@@ -164,11 +168,7 @@ async function getMembershipSnapshot(): Promise<{
   };
 }
 
-/**
- * Runs `fn` while holding a per-user lock, so two requests from the same
- * user (e.g. two open tabs) can't both pass the "not on a project yet" check
- * before either invitation lands.
- */
+/** Stops two tabs both passing the "not on a project" check */
 async function withJoinLock<T>(uid: string, fn: () => Promise<T>): Promise<T> {
   const lockRef = adminDb().collection("joinLocks").doc(uid);
 
@@ -177,7 +177,7 @@ async function withJoinLock<T>(uid: string, fn: () => Promise<T>): Promise<T> {
     const acquiredAt: number | undefined = lock.data()?.acquiredAt?.toMillis?.();
 
     if (acquiredAt && Date.now() - acquiredAt < JOIN_LOCK_TTL_MS) {
-      throw new HttpError(409, "You already have a join request in progress.");
+      throw new HttpError(409, "You already have a request in progress. Please try again in a moment.");
     }
 
     transaction.set(lockRef, { acquiredAt: Timestamp.now() });
@@ -192,11 +192,7 @@ async function withJoinLock<T>(uid: string, fn: () => Promise<T>): Promise<T> {
   }
 }
 
-/**
- * Stores the member count on the project for display. Best-effort: the
- * membership change already happened, and a stale count isn't worth failing
- * the request over.
- */
+/** Best-effort: a stale count isn't worth failing the request */
 async function storeTeamSize(project: ProjectRecord, size: number): Promise<void> {
   try {
     await adminDb().collection("projects").doc(project.id).update({ currentTeamSize: size });
@@ -222,7 +218,8 @@ async function refreshTeamSize(project: ProjectRecord): Promise<void> {
 async function notifyLeadOfJoin(
   project: ProjectRecord,
   profile: DocumentData,
-  login: string
+  login: string,
+  invited: boolean
 ): Promise<void> {
   try {
     if (!project.pointOfContact) return;
@@ -238,9 +235,6 @@ async function notifyLeadOfJoin(
       [profile.firstName, profile.lastName].filter(Boolean).join(" ") || login;
     const greeting = lead.data()?.firstName ? `Hey ${lead.data()!.firstName},` : "Hey,";
 
-    // The new developer has been told to expect a first task, to come to the
-    // next Hack Session, and to read the Developer Guide. These are the other
-    // half of that, drawn from the onboarding advice in the Lead Dev Guide.
     await sendEmail(
       [leadEmail],
       `[${project.projectName}] New Developer Joined: ${developerName}`,
@@ -248,7 +242,9 @@ async function notifyLeadOfJoin(
         `${developerName} has joined '${project.projectName}' as a Developer!\n\n` +
         `  Discord: ${profile.discordUsername || "not set yet"}\n` +
         `  GitHub:  ${login}\n\n` +
-        `They've been sent an invitation to the ${project.repositoryName} repository, ` +
+        (invited
+          ? `They've been sent an invitation to the ${project.repositoryName} repository, `
+          : `They have access to the ${project.repositoryName} repository, `) +
         `and they'll get their Developer role and channel access automatically.\n\n` +
         `Tips for what to do next:\n\n` +
         `1. Give them a "good first issue" soon - something small and real, ` +
@@ -266,10 +262,6 @@ async function notifyLeadOfJoin(
   }
 }
 
-/**
- * Runs a Discord update without letting it affect the membership change it
- * follows - Discord being down shouldn't fail a join or a leave
- */
 async function bestEffortDiscord(label: string, update: () => Promise<void>): Promise<void> {
   try {
     await update();
@@ -285,30 +277,45 @@ export interface JoinDiscordStatus {
   inviteUrl: string;
 }
 
-/**
- * Joins a project by inviting the caller's own GitHub account to its
- * repository - the invitation is what makes them a member.
- */
-export async function joinProject(uid: string, projectId: unknown): Promise<JoinDiscordStatus> {
-  const [profile, userRecord, project] = await Promise.all([
-    getProfile(uid),
-    adminAuth().getUser(uid),
-    getProject(projectId),
-  ]);
+export interface JoinResult {
+  /** False when GitHub gave them access outright, as it does for org members */
+  invited: boolean;
+  discord: JoinDiscordStatus;
+}
 
-  // Read from the account itself rather than the token, whose
-  // email_verified claim can lag behind a just-completed verification
-  if (!userRecord.emailVerified) {
-    throw new HttpError(403, "Verify your email address before joining a project.");
+/** Refuses someone whose class standing is outside the project's year range */
+function requireYearMatch(project: ProjectRecord, profile: DocumentData): void {
+  if (!project.yearRange) return;
+
+  const standing = getClassStanding(profile.graduationYear || null);
+  if (standing === null) {
+    throw new HttpError(400, "Set your graduation year in Settings first.");
   }
+
+  const [min, max] = project.yearRange;
+  if (standing < min || standing > max) {
+    throw new HttpError(
+      409,
+      `This project's year range is "${formatYearRange(min, max)}", which doesn't include yours.`
+    );
+  }
+}
+
+export async function joinProject(uid: string, projectId: unknown): Promise<JoinResult> {
+  const [profile, project] = await Promise.all([
+    getProfile(uid),
+    getProject(projectId),
+    requireVerifiedEmail(uid, "joining a project"),
+  ]);
 
   const login = requireGitHubUsername(profile);
 
   if (project.status === "ARCHIVED") {
     throw new HttpError(409, "This project is no longer accepting new members.");
   }
+  requireYearMatch(project, profile);
 
-  const teamSize = await withJoinLock(uid, async () => {
+  const { teamSize, invited } = await withJoinLock(uid, async () => {
     // Independent reads, so they run together. Joining your own proposed
     // project (once its repo exists) is fine.
     const [pendingProposal, { projects, membershipOf }] = await Promise.all([
@@ -358,43 +365,51 @@ export async function joinProject(uid: string, projectId: unknown): Promise<Join
       throw new HttpError(409, "This project is at its maximum team size.");
     }
 
-    await inviteUserToRepository(login, GITHUB_ORG, project.repositoryName);
+    const outcome = await inviteUserToRepository(login, GITHUB_ORG, project.repositoryName);
     // The membership was read fresh just above and they weren't on it, so
-    // the invitation adds exactly one - no need to ask GitHub again
-    return currentSize + 1;
+    // this adds exactly one - no need to ask GitHub again
+    return { teamSize: currentSize + 1, invited: outcome === "invited" };
   });
 
   let addedToChannel: boolean | null = null;
   await Promise.all([
     storeTeamSize(project, teamSize),
-    notifyLeadOfJoin(project, profile, login),
+    notifyLeadOfJoin(project, profile, login, invited),
     bestEffortDiscord("channel add", async () => {
       addedToChannel = await addToProjectChannel(project.id, profile.discordUsername);
     }),
-    // Same moment as the channel, rather than waiting for the daily sync.
-    // They're a developer here, never the lead: the lead can't join their
-    // own project, they start it.
     bestEffortDiscord("role grant", () => grantProjectRoles(profile.discordUsername, false)),
   ]);
 
-  return { addedToChannel, inviteUrl: DISCORD_INVITE_URL };
+  return { invited, discord: { addedToChannel, inviteUrl: DISCORD_INVITE_URL } };
 }
 
-/**
- * Leaves a project by revoking the caller's own access to its repository.
- * Losing access *is* leaving, so a GitHub failure propagates to the caller.
- *
- * The lead can't leave: the project would be left without one, so they have
- * to hand leadership to another member first.
- */
-export async function leaveProject(uid: string, projectId: unknown): Promise<void> {
-  const [profile, project] = await Promise.all([getProfile(uid), getProject(projectId)]);
-
-  if (project.pointOfContact === uid) {
-    throw new HttpError(409, leadCannotLeaveMessage(project.projectName));
-  }
+/** `archive` confirms a lone lead agreed to the project being archived */
+export async function leaveProject(
+  uid: string,
+  projectId: unknown,
+  archive: boolean
+): Promise<void> {
+  const [profile, project] = await Promise.all([
+    getProfile(uid),
+    getProject(projectId),
+    requireVerifiedEmail(uid, "leaving a project"),
+  ]);
 
   const login = requireGitHubUsername(profile);
+
+  if (project.pointOfContact === uid && project.status !== "ARCHIVED") {
+    if (!(await isAloneOnProject(project, login))) {
+      throw new HttpError(409, leadCannotLeaveMessage(project.projectName));
+    }
+    if (!archive) {
+      throw new HttpError(
+        409,
+        "You're the only one left on this project, so leaving will archive it. Refresh the page and try again."
+      );
+    }
+    await archiveProject(project, profile);
+  }
 
   await removeUserFromRepository(login, GITHUB_ORG, project.repositoryName);
   await Promise.all([
@@ -405,6 +420,39 @@ export async function leaveProject(uid: string, projectId: unknown): Promise<voi
   ]);
 }
 
+/** Whether nobody but this person has access to, or an invitation to, a project */
+async function isAloneOnProject(project: ProjectRecord, login: string): Promise<boolean> {
+  const members = await getRepositoryMembership(GITHUB_ORG, project.repositoryName, {
+    fresh: true,
+  });
+  return [...members.collaborators, ...members.pendingInvitees].every(
+    (member) => normalizeLogin(member) === normalizeLogin(login)
+  );
+}
+
+/** Winds up a project whose lead is leaving with nobody to take over */
+async function archiveProject(project: ProjectRecord, lead: DocumentData): Promise<void> {
+  await adminDb().collection("projects").doc(project.id).update({
+    status: "ARCHIVED",
+    // The daily job emails the team of an archived project; there isn't one
+    archiveNotificationSent: true,
+  });
+
+  try {
+    await sendEmail(
+      [ADMIN_EMAIL],
+      `[ARCHIVED] Project archived: ${project.projectName}`,
+      `Dear Open Sourcery Team,\n\n` +
+        `${lead.firstName} ${lead.lastName} (${lead.email}) was the only person on ` +
+        `'${project.projectName}' and has left it, so it has been archived. If someone else ` +
+        `should take it over, its repository (${project.repositoryName}) is still there.\n\n` +
+        `- Open Sourcery Website`
+    );
+  } catch (error) {
+    console.error("Error notifying the board of an archived project:", error);
+  }
+}
+
 /** The lead-editable fields, as they arrive from the browser */
 interface ProjectDetails {
   technologiesRequired: string[];
@@ -413,13 +461,19 @@ interface ProjectDetails {
   maxTeamSize: number;
 }
 
+const ALL_TECHNOLOGIES = TECHNOLOGIES.flatMap((group) => group.technologies);
+const ALL_TOPICS = TOPICS.flatMap((group) => group.topics);
+
+/** The entries of a list that are among the choices the forms offer */
+function chosen(value: unknown, choices: string[]): string[] {
+  const picked = Array.isArray(value) ? value : [];
+  return choices.filter((choice) => picked.includes(choice));
+}
+
 function readDetails(input: unknown): ProjectDetails {
   const details = (input ?? {}) as Record<string, unknown>;
 
-  const strings = (value: unknown): string[] =>
-    Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
-
-  const technologiesUsed = strings(details.technologiesUsed);
+  const technologiesUsed = chosen(details.technologiesUsed, ALL_TECHNOLOGIES);
   if (technologiesUsed.length === 0) {
     throw new HttpError(400, "Select at least one technology.");
   }
@@ -438,21 +492,14 @@ function readDetails(input: unknown): ProjectDetails {
   }
 
   return {
-    technologiesRequired: strings(details.technologiesRequired),
+    // Something the project doesn't use can't be a requirement
+    technologiesRequired: chosen(details.technologiesRequired, technologiesUsed),
     technologiesUsed,
     yearRange: [yearMin, yearMax],
     maxTeamSize,
   };
 }
 
-/**
- * Updates the details a lead is allowed to change on their own project.
- *
- * Team size can be moved between the number of people already on the team
- * and the largest team the proposal form allows: shrinking below the team
- * would leave it over capacity, and nothing should exceed the cap everyone
- * proposes within.
- */
 export async function updateProjectDetails(
   uid: string,
   projectId: unknown,
@@ -491,16 +538,7 @@ export async function updateProjectDetails(
   await adminDb().collection("projects").doc(project.id).update({ ...details });
 }
 
-/**
- * Hands the lead developer role to another member of the project.
- *
- * Enforced here rather than in the browser, which is also what makes it
- * possible to give the new lead their Discord role straight away instead of
- * leaving it to the next daily sync.
- *
- * The outgoing lead keeps theirs for now: whether they still lead something
- * else is a question only the daily sync can answer, so it does.
- */
+/** The outgoing lead's role is left to the daily sync, which knows if they lead another */
 export async function transferProjectLeadership(
   uid: string,
   projectId: unknown,
@@ -548,10 +586,109 @@ export async function transferProjectLeadership(
   throw new HttpError(409, "The new lead has to be a member of the project.");
 }
 
-/**
- * Withdraws the caller's own proposal while it's still awaiting review,
- * which also frees them to join an existing project
- */
+/** Must be unused: the daily job reads an existing repository as approval */
+export async function requireAvailableProjectName(name: unknown): Promise<string> {
+  if (
+    typeof name !== "string" ||
+    name.length > PROJECT_NAME_MAX ||
+    !PROJECT_NAME_PATTERN.test(name)
+  ) {
+    throw new HttpError(
+      400,
+      "Must be a valid GitHub repository name (lowercase letters, numbers, and hyphens only)."
+    );
+  }
+
+  let taken: boolean;
+  try {
+    const [onGitHub, projects] = await Promise.all([
+      isRepositoryNameTaken(name, GITHUB_ORG),
+      adminDb().collection("projects").select("repositoryName").get(),
+    ]);
+    taken =
+      onGitHub ||
+      projects.docs.some((doc) => normalizeLogin(doc.data().repositoryName || "") === name);
+  } catch (error) {
+    console.error(`Couldn't check whether "${name}" is taken:`, error);
+    throw new HttpError(503, "We couldn't check that name with GitHub. Please try again in a moment.");
+  }
+
+  if (taken) {
+    throw new HttpError(409, `"${name}" is already taken. Please choose a different name.`);
+  }
+  return name;
+}
+
+/** Stores only the fields read here: scheduled jobs act on the others */
+export async function proposeProject(uid: string, input: unknown): Promise<void> {
+  const proposal = (input ?? {}) as Record<string, unknown>;
+
+  const details = readDetails(proposal);
+  if (details.maxTeamSize > MAX_TEAM_SIZE) {
+    throw new HttpError(400, `A project can have at most ${MAX_TEAM_SIZE} spots.`);
+  }
+
+  const description = typeof proposal.description === "string" ? proposal.description.trim() : "";
+  if (description.length < PROJECT_DESCRIPTION_MIN) {
+    throw new HttpError(400, `Description must be at least ${PROJECT_DESCRIPTION_MIN} characters.`);
+  }
+  if (description.length > PROJECT_DESCRIPTION_MAX) {
+    throw new HttpError(400, `Description can be at most ${PROJECT_DESCRIPTION_MAX} characters.`);
+  }
+
+  const topics = chosen(proposal.topics, ALL_TOPICS);
+  if (topics.length === 0 || topics.length > MAX_TOPICS) {
+    throw new HttpError(400, `Select between 1 and ${MAX_TOPICS} topics.`);
+  }
+
+  const [profile] = await Promise.all([
+    getProfile(uid),
+    requireVerifiedEmail(uid, "proposing a project"),
+  ]);
+  const login = requireGitHubUsername(profile);
+
+  // The same lock as joining: each is a commitment to the one project someone
+  // can be on, so the two mustn't slip past each other's checks
+  const id = await withJoinLock(uid, async () => {
+    const [name, pending, { projects, membershipOf }] = await Promise.all([
+      requireAvailableProjectName(proposal.projectName),
+      findPendingProposal(uid),
+      getMembershipSnapshot(),
+    ]);
+    if (pending) {
+      throw new HttpError(409, `Your proposal "${pending.projectName}" is already awaiting review.`);
+    }
+    if (projects.some((project) => hasMember(membershipOf(project), login))) {
+      throw new HttpError(
+        409,
+        "You're already on a project. Leave it from Settings before proposing another."
+      );
+    }
+
+    const ref = await adminDb().collection("projects").add({
+      ...details,
+      projectName: name,
+      repositoryName: name,
+      description,
+      topics,
+      pointOfContact: uid,
+      createdAt: Timestamp.now(),
+      currentTeamSize: 1, // The proposer
+      status: "PROPOSED",
+      boardNotified: false,
+    });
+    return ref.id;
+  });
+
+  try {
+    await notifyBoardOfProposal(id);
+  } catch (error) {
+    // The proposal is safely stored, and the daily job emails the board about
+    // any they haven't been told of
+    console.error("Error emailing the board about a proposal:", error);
+  }
+}
+
 export async function withdrawProposal(uid: string, projectId: unknown): Promise<void> {
   const project = await getProject(projectId);
 
@@ -584,26 +721,12 @@ export async function withdrawProposal(uid: string, projectId: unknown): Promise
   }
 }
 
-/**
- * Invites the caller's own GitHub account to the organization
- */
 export async function inviteSelfToOrganization(uid: string): Promise<void> {
   const profile = await getProfile(uid);
   await inviteUserToOrganization(requireGitHubUsername(profile), GITHUB_ORG);
 }
 
-/**
- * Permanently deletes the caller's account.
- *
- * Membership lives on GitHub, so the account's repository access (and any
- * unanswered invitation) is revoked first - otherwise the deleted account
- * would keep holding a spot on its team. A proposal awaiting review is
- * withdrawn, telling the board as a withdrawal does. Then the profile and the
- * sign-in itself are deleted.
- *
- * Written to be safely retried: if a step fails partway, running it again
- * finishes the job rather than tripping over what's already gone.
- */
+/** Safe to retry if a step fails partway */
 export async function deleteAccount(uid: string): Promise<void> {
   const db = adminDb();
   const [profileSnapshot, ledSnapshot] = await Promise.all([
@@ -613,16 +736,23 @@ export async function deleteAccount(uid: string): Promise<void> {
   const profile = profileSnapshot.data() ?? {};
   const led = ledSnapshot.docs.map((doc) => toProjectRecord(doc.id, doc.data()));
 
-  // A running project can't be left without a lead
-  const leading = led.find(
+  const login = (profile.gitHubUsername || "").trim();
+
+  // A team can't be left without its lead, but a project with nobody else on
+  // it can end with them. All of them are checked before any is archived.
+  const leading = led.filter(
     (project) => project.status !== "PROPOSED" && project.status !== "ARCHIVED"
   );
-  if (leading) {
-    throw new HttpError(409, leadCannotDeleteMessage(leading.projectName));
+  for (const project of leading) {
+    if (!(await isAloneOnProject(project, login))) {
+      throw new HttpError(409, leadCannotDeleteMessage(project.projectName));
+    }
   }
+  await Promise.all(leading.map((project) => archiveProject(project, profile)));
 
-  const login = (profile.gitHubUsername || "").trim();
-  if (login) {
+  // Someone with a second account under the same GitHub username keeps their
+  // place through that one; deleting this one mustn't cost them it
+  if (login && (await otherAccountsWithLogin(uid, login)).length === 0) {
     // Fresh from GitHub, and throws if any repository can't be checked, so
     // an account is never deleted while it might still hold access somewhere
     const { projects, membershipOf } = await getMembershipSnapshot();

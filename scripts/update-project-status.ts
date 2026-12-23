@@ -1,6 +1,8 @@
 import { db } from "./lib/firebase-admin";
 import { sendEmail } from "../src/lib/emailService";
 import { launchProjectOnDiscord } from "../src/lib/server/discordSync";
+import { notifyBoardOfProposal } from "../src/lib/server/proposalEmail";
+import { followRepositoryRenames } from "../src/lib/server/repositoryNames";
 import {
   getOrganizationRepositories,
   getOrganizationRepositoryDescriptions,
@@ -9,11 +11,6 @@ import {
 
 const GITHUB_ORG = process.env.NEXT_PUBLIC_GITHUB_ORG || "Open-Sourcery-UMD";
 
-/**
- * Emails every developer currently on a project that has been archived, letting
- * them know they can leave it and join another one. Projects are flagged with
- * archiveNotificationSent so the daily run doesn't email the same team twice.
- */
 async function notifyArchivedProjects(): Promise<number> {
   const archivedSnapshot = await db
     .collection("projects")
@@ -56,6 +53,8 @@ async function notifyArchivedProjects(): Promise<number> {
       memberLogins.has((userDoc.data().gitHubUsername || "").trim().toLowerCase())
     );
 
+    let failed = 0;
+    let sent = 0;
     for (const memberDoc of memberDocs) {
       const memberData = memberDoc.data();
       if (!memberData.email) continue;
@@ -63,20 +62,29 @@ async function notifyArchivedProjects(): Promise<number> {
       console.log(
         `Project "${project.projectName}" was archived. Emailing ${memberData.email}`
       );
-      await sendEmail(
-        [memberData.email],
-        `Project "${project.projectName}" Has Been Archived`,
-        `Hi ${memberData.firstName},\n\n` +
-          `The project "${project.projectName}" has been archived and is no longer ` +
-          `an active Open Sourcery project. Thank you for the work you put into it!\n\n` +
-          `You're welcome to leave the project from your settings page and join a new ` +
-          `team whenever you're ready; head to Our Projects on the website to see ` +
-          `which teams are looking for developers.\n\n` +
-          `- Open Sourcery`
-      );
-
-      notified++;
+      try {
+        await sendEmail(
+          [memberData.email],
+          `Project "${project.projectName}" Has Been Archived`,
+          `Hi ${memberData.firstName},\n\n` +
+            `The project "${project.projectName}" has been archived and is no longer ` +
+            `an active Open Sourcery project. Thank you for the work you put into it!\n\n` +
+            `You're welcome to leave the project from your settings page and join a new ` +
+            `team whenever you're ready; head to Our Projects on the website to see ` +
+            `which teams are looking for developers.\n\n` +
+            `- Open Sourcery`
+        );
+        sent++;
+      } catch (error) {
+        console.error(`Couldn't email ${memberDoc.id} about "${project.projectName}":`, error);
+        failed++;
+      }
     }
+    notified += sent;
+
+    // Nothing got through, so the email service is probably down: try the
+    // team again next run. If only some failed, don't email the rest twice.
+    if (failed > 0 && sent === 0) continue;
 
     await db.collection("projects").doc(projectDoc.id).update({
       archiveNotificationSent: true,
@@ -86,10 +94,24 @@ async function notifyArchivedProjects(): Promise<number> {
   return notified;
 }
 
-/**
- * Moves each PROPOSED project whose repository now exists to IN_PROGRESS and
- * emails its proposer. Returns how many were moved.
- */
+async function notifyBoardOfMissedProposals(): Promise<number> {
+  const proposals = await db.collection("projects").where("status", "==", "PROPOSED").get();
+  // Proposals from before this was tracked have no flag, and were sent then
+  const missed = proposals.docs.filter((doc) => doc.data().boardNotified === false);
+
+  let notified = 0;
+  for (const proposal of missed) {
+    try {
+      await notifyBoardOfProposal(proposal.id);
+      notified++;
+    } catch (error) {
+      console.error(`Couldn't email the board about "${proposal.data().projectName}":`, error);
+    }
+  }
+  return notified;
+}
+
+/** The lead's email is separate, so a failed send doesn't hold the project up */
 async function activateProposedProjects(): Promise<number> {
   const [proposedSnapshot, orgRepos] = await Promise.all([
     db.collection("projects").where("status", "==", "PROPOSED").get(),
@@ -101,49 +123,27 @@ async function activateProposedProjects(): Promise<number> {
     return 0;
   }
 
+  // Names are compared without case, since the board may not have typed the
+  // repository's exactly as it was proposed
+  const reposByName = new Map(orgRepos.map((name) => [name.toLowerCase(), name]));
+
   let updated = 0;
 
   for (const projectDoc of proposedSnapshot.docs) {
     const project = projectDoc.data();
-    const repoName = project.repositoryName;
 
     // Check if repo now exists in the org
-    if (!orgRepos.includes(repoName)) continue;
+    const repoName = reposByName.get(String(project.repositoryName || "").toLowerCase());
+    if (!repoName) continue;
 
-    // Look up proposer's email via pointOfContact UID
-    const userDoc = await db.collection("users").doc(project.pointOfContact).get();
-    if (!userDoc.exists) {
-      console.warn(
-        `User ${project.pointOfContact} not found for project ${project.projectName}`
-      );
-      continue;
-    }
-
-    const userData = userDoc.data()!;
-
-    // Send confirmation email
-    console.log(
-      `Project "${project.projectName}" now has a repo. Emailing ${userData.email}`
-    );
-    await sendEmail(
-      [userData.email],
-      `Your Project "${project.projectName}" is Now Active!`,
-      `Hi ${userData.firstName},\n\n` +
-        `Great news! Your proposed project "${project.projectName}" now has a GitHub repository ` +
-        `in the ${GITHUB_ORG} organization.\n\n` +
-        `Your project status has been updated to IN_PROGRESS. ` +
-        `You can find your repository at: https://github.com/${GITHUB_ORG}/${repoName}\n\n` +
-        `Happy coding!\n- Open Sourcery`
-    );
-
-    // Update project status to IN_PROGRESS
-    await db.collection("projects").doc(projectDoc.id).update({
+    console.log(`Project "${project.projectName}" now has a repo; activating it.`);
+    await projectDoc.ref.update({
       status: "IN_PROGRESS",
+      repositoryName: repoName,
+      activationEmailPending: true,
     });
 
-    // Its channel and the #project-updates announcement. Best-effort: the
-    // project is live either way, and the daily Discord sync creates the
-    // channel later if this fails.
+    // Best-effort: the daily Discord sync creates a missing channel
     try {
       await launchProjectOnDiscord(projectDoc.id);
     } catch (error) {
@@ -156,15 +156,39 @@ async function activateProposedProjects(): Promise<number> {
   return updated;
 }
 
-/**
- * Copies each project's repository description into Firestore, so the site
- * shows what the team currently says about their own work rather than what
- * the proposal said months ago.
- *
- * The proposal's description is never touched: it stays in `description` and
- * shows whenever the repository has nothing of its own. Clearing a repository
- * description on GitHub therefore restores it here on the next run.
- */
+async function emailActivatedLeads(): Promise<number> {
+  const pending = await db.collection("projects").where("activationEmailPending", "==", true).get();
+
+  let emailed = 0;
+  for (const projectDoc of pending.docs) {
+    const project = projectDoc.data();
+
+    try {
+      const lead = (await db.collection("users").doc(project.pointOfContact).get()).data();
+      if (lead?.email) {
+        await sendEmail(
+          [lead.email],
+          `Your Project "${project.projectName}" is Now Active!`,
+          `Hi ${lead.firstName},\n\n` +
+            `Great news! Your proposed project "${project.projectName}" now has a GitHub repository ` +
+            `in the ${GITHUB_ORG} organization.\n\n` +
+            `Your project status has been updated to IN_PROGRESS. ` +
+            `You can find your repository at: https://github.com/${GITHUB_ORG}/${project.repositoryName}\n\n` +
+            `Happy coding!\n- Open Sourcery`
+        );
+        emailed++;
+      } else {
+        console.warn(`No email address for the lead of ${project.projectName}`);
+      }
+      await projectDoc.ref.update({ activationEmailPending: false });
+    } catch (error) {
+      console.error(`Couldn't email the lead of "${project.projectName}"; will retry next run`, error);
+    }
+  }
+  return emailed;
+}
+
+/** Kept apart from the proposal's description, which shows if the repository's is cleared */
 async function syncRepositoryDescriptions(): Promise<number> {
   const [projects, descriptions] = await Promise.all([
     db.collection("projects").get(),
@@ -191,17 +215,7 @@ async function syncRepositoryDescriptions(): Promise<number> {
   return changed.length;
 }
 
-/**
- * Stores each project's team size, counted from GitHub.
- *
- * The site writes this only when someone joins or leaves through it, so a
- * collaborator added or removed on GitHub directly leaves it behind. The
- * project list recomputes it as it renders, but anything reading the
- * document straight - the dashboard, a lead's settings - sees what's stored.
- *
- * Pending invitations count, the same way they do everywhere else: they're
- * holding a spot.
- */
+/** Catches collaborators changed directly on GitHub */
 async function refreshTeamSizes(): Promise<number> {
   const projects = await db.collection("projects").get();
 
@@ -234,22 +248,44 @@ async function refreshTeamSizes(): Promise<number> {
   return changed.length;
 }
 
-async function main() {
-  // The jobs touch different fields, so they run side by side
-  const [archiveNotifications, updated, described, resized] = await Promise.all([
-    notifyArchivedProjects(),
-    activateProposedProjects(),
-    syncRepositoryDescriptions(),
-    refreshTeamSizes(),
-  ]);
+/** Runs one job, so that its failing doesn't stop the others */
+async function attempt(label: string, job: () => Promise<number>): Promise<number> {
+  try {
+    return await job();
+  } catch (error) {
+    console.error(`${label} failed:`, error);
+    // Still reported as a failed run once everything else has had its turn
+    process.exitCode = 1;
+    return 0;
+  }
+}
 
-  console.log(
-    `${archiveNotifications} developer(s) notified about archived projects.`
-  );
+async function main() {
+  // First, because everything after it looks projects up by repository name
+  const renamed = await attempt("Following renames", async () => {
+    const names = await followRepositoryRenames();
+    for (const [from, to] of names) console.log(`Repository renamed: ${from} -> ${to}`);
+    return names.size;
+  });
+
+  // The jobs touch different fields, so they run side by side
+  const [archiveNotifications, proposals, updated, described, resized] = await Promise.all([
+    attempt("Archive notifications", notifyArchivedProjects),
+    attempt("Proposal notifications", notifyBoardOfMissedProposals),
+    attempt("Activating proposals", activateProposedProjects),
+    attempt("Syncing descriptions", syncRepositoryDescriptions),
+    attempt("Refreshing team sizes", refreshTeamSizes),
+  ]);
+  const emailed = await attempt("Activation emails", emailActivatedLeads);
+
+  console.log(`${renamed} renamed repository name(s) updated.`);
+  console.log(`${archiveNotifications} developer(s) notified about archived projects.`);
+  console.log(`${proposals} proposal(s) the board hadn't been emailed about.`);
   console.log(`${described} project description(s) updated from GitHub.`);
   console.log(`${resized} project team size(s) corrected.`);
   console.log(
-    `Project status update script complete. ${updated} project(s) updated to IN_PROGRESS.`
+    `Project status update script complete. ${updated} project(s) updated to IN_PROGRESS, ` +
+      `${emailed} lead(s) emailed.`
   );
 }
 

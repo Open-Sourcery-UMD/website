@@ -2,44 +2,79 @@ name: Sync Discord
 
 on:
   schedule:
-    # 9:45am daily, New York time. Cron only speaks UTC, so there are two:
-    # one for daylight saving, one for standard time. The job itself skips
-    # whichever one isn't today's.
-    - cron: '45 13 * * *'
-    - cron: '45 14 * * *'
+    # Due 9:45am New York time. GitHub starts runs hours late, so one is queued
+    # hourly: the first after the due time does the work and the rest stop.
+    - cron: '42 5-20 * * *'
   workflow_dispatch:
+
+# Two runs at once could both decide the day's work was theirs
+concurrency:
+  group: ${{ github.workflow }}
 
 jobs:
   sync-discord:
     runs-on: ubuntu-latest
     steps:
+      - name: Check the time in New York
+        id: clock
+        env:
+          TZ: America/New_York
+        run: |
+          echo "day=$(date +%F)" >> "$GITHUB_OUTPUT"
+          if [ "$(date +%H%M)" -ge 0945 ]; then
+            echo "due=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # A cache entry named for the day is the note that its work is done
+      - name: Check whether today's run has happened
+        id: today
+        uses: actions/cache/restore@v4
+        with:
+          path: .ran-today
+          key: ${{ github.workflow }}-${{ steps.clock.outputs.day }}
+          lookup-only: true
+
+      - name: Decide whether to run
+        id: decide
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] ||
+             { [ "${{ steps.clock.outputs.due }}" = "true" ] && [ "${{ steps.today.outputs.cache-hit }}" != "true" ]; }; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Too early, or already done today."
+          fi
+
       - name: Checkout repository
+        if: steps.decide.outputs.run == 'true'
         uses: actions/checkout@v4
 
       - name: Setup Node.js
+        if: steps.decide.outputs.run == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: 'npm'
 
       - name: Install dependencies
+        if: steps.decide.outputs.run == 'true'
         run: npm ci
 
       - name: Run Discord sync
+        if: steps.decide.outputs.run == 'true'
         env:
           FIREBASE_SERVICE_ACCOUNT_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_KEY }}
           GITHUB_TOKEN: ${{ secrets.GH_BOT_TOKEN }}
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           NEXT_PUBLIC_GITHUB_ORG: ${{ vars.GITHUB_ORG || 'Open-Sourcery-UMD' }}
-        run: |
-          # Only the schedule matching today's New York offset does the work
-          if [ "$(TZ=America/New_York date +%z)" = "-0400" ]; then
-            todays_cron='45 13 * * *'
-          else
-            todays_cron='45 14 * * *'
-          fi
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ github.event.schedule }}" != "$todays_cron" ]; then
-            echo "Not 9:45am in New York today; the other schedule covers it."
-            exit 0
-          fi
-          npx tsx scripts/sync-discord.ts
+        run: npx tsx scripts/sync-discord.ts
+
+      - name: Note that today's run is done
+        if: steps.decide.outputs.run == 'true' && steps.today.outputs.cache-hit != 'true' && steps.clock.outputs.due == 'true'
+        run: touch .ran-today
+
+      - name: Save the note
+        if: steps.decide.outputs.run == 'true' && steps.today.outputs.cache-hit != 'true' && steps.clock.outputs.due == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .ran-today
+          key: ${{ github.workflow }}-${{ steps.clock.outputs.day }}

@@ -1,8 +1,6 @@
-import { ReactNode } from "react";
-
 interface FormHeaderProps {
   title: string;
-  confirmationPage: ReactNode;
+  /** The step being shown, counting from 1 */
   currPage: number;
   pageCount: number;
   sectionLabels: string[];
@@ -12,24 +10,12 @@ interface FormHeaderProps {
 
 const FormHeader: React.FC<FormHeaderProps> = ({
   title,
-  confirmationPage,
   currPage,
   pageCount,
   sectionLabels,
   compact = true,
 }) => {
-  const isConfirmation = currPage === pageCount;
   const showProgress = pageCount > 1 && sectionLabels.length > 1;
-
-  if (isConfirmation) {
-    return (
-      <div className="w-full flex justify-center">
-        <div className="w-full max-w-4xl bg-white rounded-tr-2xl rounded-tl-2xl shadow-xl p-10">
-          {confirmationPage}
-        </div>
-      </div>
-    );
-  }
 
   const currentLabel =
     sectionLabels[currPage - 1] || "";

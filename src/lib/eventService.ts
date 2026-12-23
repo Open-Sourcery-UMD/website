@@ -1,20 +1,19 @@
 import { CalendarEvent } from "@/types/events";
+import { clubDate } from "@/data";
 
-/**
- * How many events the site looks ahead to.
- */
 export const UPCOMING_EVENTS = 4;
 
-/**
- * Determines if an event is currently ongoing
- * Handles both all-day and timed events
- * @param event - The calendar event to check
- * @returns true if the event is currently happening, false otherwise
- */
-export function isEventOngoing(event: CalendarEvent): boolean {
-  const now = new Date();
-  const start = new Date(event.start.dateTime || event.start.date!);
-  const end = new Date(event.end.dateTime || event.end.date!);
+type EventTime = CalendarEvent["start"];
 
-  return now >= start && now <= end;
+/** An all-day event ends the day after its last one */
+export function eventTime(time: EventTime): Date {
+  return time.dateTime ? new Date(time.dateTime) : clubDate(time.date!);
+}
+
+export function isAllDayEvent(event: CalendarEvent): boolean {
+  return !event.start.dateTime;
+}
+
+export function isEventOngoing(event: CalendarEvent, now: Date = new Date()): boolean {
+  return now >= eventTime(event.start) && now < eventTime(event.end);
 }

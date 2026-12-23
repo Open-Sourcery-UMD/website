@@ -4,11 +4,7 @@ import { errorResponse, HttpError } from "@/lib/server/httpErrors";
 import { inviteToServerIfNeeded } from "@/lib/server/discordSync";
 import { DISCORD_INVITE_URL, findMemberByUsername, isDiscordConfigured } from "@/lib/discordApi";
 
-/**
- * Whether a username belongs to a member of the Open Sourcery server, and its
- * exact spelling there. Public, because sign-up checks it before there's an
- * account; it reveals only server membership, which any member can see.
- */
+/** Public: sign-up checks this before there's an account */
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
@@ -36,10 +32,6 @@ export async function GET(request: NextRequest) {
   }
 }
 
-/**
- * Discord actions for the caller's own account. Always acts on the profile
- * of whoever is signed in, never on a username from the request.
- */
 export async function POST(request: NextRequest) {
   try {
     const uid = await requireUser(request);

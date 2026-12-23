@@ -26,11 +26,6 @@ const Home = () => {
   const cursorBlinkSpeed = 530;
   const [showCursor, setShowCursor] = useState(true);
 
-  /*
-   * The crest sits midway between the end of the wordmark and the right edge
-   * of the screen - and shrinks to fit when that gap is narrower than it is,
-   * which happens on smaller desktops. See placeCrest for the reasoning.
-   */
   const wordmarkRef = useRef<HTMLSpanElement | null>(null);
   const crestRef = useRef<HTMLDivElement | null>(null);
   const [crestShift, setCrestShift] = useState(0);
@@ -47,12 +42,7 @@ const Home = () => {
         window.innerWidth
       );
 
-      /*
-       * The nudge already applied is read from the DOM, not from React state:
-       * state can be a step ahead of what's painted, and subtracting a shift
-       * that isn't on screen yet would land the crest somewhere wrong - over
-       * the headline, in the worst case.
-       */
+      // Read from the DOM: React state can be ahead of what's painted
       const applied = new DOMMatrixReadOnly(getComputedStyle(crest).transform).m41;
       const crestBox = crest.getBoundingClientRect();
       const restingCentre = crestBox.left + crestBox.width / 2 - applied;
@@ -62,12 +52,7 @@ const Home = () => {
       setCrestShift((shift) => (Math.abs(next - shift) < 1 ? shift : next));
     };
 
-    /*
-     * Placed straight away, then again after the next paint to catch layout
-     * that was still settling. Measuring twice is harmless because the shift
-     * already applied is read back from the DOM each time - and the immediate
-     * call matters in a background tab, where frames don't run at all.
-     */
+    // Again after the next paint, once layout has settled
     const schedule = () => {
       place();
       requestAnimationFrame(place);
@@ -110,12 +95,6 @@ const Home = () => {
 
   return (
     <PageContainer>
-      {/*
-        The mono crest, part of the fixed backdrop rather than the hero, so it
-        holds its place as the page scrolls past. The artwork is light, so it's
-        inverted for the pale canvas, and it bleeds off the left edge to keep
-        clear of the centred content.
-      */}
       <div className="pointer-events-none fixed -left-[12%] top-1/2 -z-10 hidden -translate-y-1/2 opacity-[0.05] invert md:block">
         <Image
           src="/open_sourcery_mono.png"
@@ -139,11 +118,7 @@ const Home = () => {
           <span className="block text-black text-2xl sm:text-4xl lg:text-5xl font-normal tracking-tight mb-3">
             We are
           </span>
-          {/*
-            The typed text is laid over a full-width copy of the final string,
-            so the headline occupies its finished size from the first frame and
-            the crest beside it never gets pushed while typing.
-          */}
+          {/* A full-width copy holds the space, so typing doesn't move the crest */}
           <span
             ref={wordmarkRef}
             className="relative inline-block whitespace-normal sm:whitespace-nowrap"
@@ -182,11 +157,7 @@ const Home = () => {
 
           {/* The crest, floating beside the wordmark */}
           {/* Centred in the space between the headline and the right edge */}
-          {/*
-            Two elements on purpose: the nudge is a transform, which must not
-            resize the column, and it lives outside the rise animation - a CSS
-            animation on the same element would override an inline transform.
-          */}
+          {/* Separate element: the rise animation would override this transform */}
           <div
             ref={crestRef}
             style={{ width: crestWidth, transform: `translateX(${crestShift}px)` }}

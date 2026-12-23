@@ -4,15 +4,13 @@ import { errorResponse, HttpError } from "@/lib/server/httpErrors";
 import {
   joinProject,
   leaveProject,
+  proposeProject,
+  requireAvailableProjectName,
   transferProjectLeadership,
   updateProjectDetails,
   withdrawProposal,
 } from "@/lib/server/memberActions";
 
-/**
- * Membership changes. Every action requires a signed-in caller and acts on
- * their own account; the rules are enforced in memberActions.
- */
 export async function POST(request: NextRequest) {
   try {
     const uid = await requireUser(request);
@@ -20,12 +18,21 @@ export async function POST(request: NextRequest) {
     const { action, projectId } = body ?? {};
 
     switch (action) {
-      // Also reports how the Discord side went, so the page can say so
+      // Also reports how GitHub and Discord went, so the page can say so
       case "join":
-        return NextResponse.json({ success: true, discord: await joinProject(uid, projectId) });
+        return NextResponse.json(await joinProject(uid, projectId));
 
       case "leave":
-        await leaveProject(uid, projectId);
+        await leaveProject(uid, projectId, body?.archive === true);
+        break;
+
+      case "propose":
+        await proposeProject(uid, body?.proposal);
+        break;
+
+      // Lets the form catch a taken name on the page it's typed on
+      case "checkName":
+        await requireAvailableProjectName(body?.name);
         break;
 
       case "withdrawProposal":

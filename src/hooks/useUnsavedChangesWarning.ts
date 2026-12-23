@@ -5,14 +5,7 @@ import { useEffect } from 'react';
 export const UNSAVED_CHANGES_MESSAGE =
   'You have unsaved changes. Leave this page without saving them?';
 
-/**
- * Asks for confirmation before the user leaves the page with unsaved changes.
- *
- * Covers closing or reloading the tab (via the browser's own prompt, whose
- * wording browsers control) and clicks on links elsewhere in the app, such as
- * the navbar. Browser back and forward can't be intercepted without rewriting
- * history, so they aren't covered.
- */
+/** Browser back and forward can't be intercepted, so they aren't covered */
 export function useUnsavedChangesWarning(
   enabled: boolean,
   message: string = UNSAVED_CHANGES_MESSAGE
